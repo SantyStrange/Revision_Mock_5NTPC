@@ -1,0 +1,1533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Histroy + Himlayas</title>
+<style>
+    :root {
+        --bg-color: #121212;
+        --surface-color: #1e1e1e;
+        --primary-cyan: #369BFF;
+        --primary-blue: #2979ff;
+        --text-primary: #ffffff;
+        --text-secondary: #b3b3b3;
+        --border-color: #333333;
+        
+        --color-not-visited: #9e9e9e;
+        --color-not-answered: #f44336;
+        --color-answered: #4caf50;
+        --color-marked: #9c27b0;
+    }
+    
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    
+    /* 100dvh prevents mobile browser URL bars from hiding the bottom elements */
+    body { background-color: var(--bg-color); color: var(--text-primary); height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+    
+    /* Views */
+    .view { display: none; flex-direction: column; height: 100%; overflow: hidden; }
+    .view.active { display: flex; }
+    
+    /* Landing Page */
+    .landing-container { max-width: 800px; margin: auto; padding: 40px 20px; text-align: center; overflow-y: auto; }
+    .landing-container h1 { color: var(--primary-cyan); font-size: 2rem; margin-bottom: 20px; }
+    .instructions { background: var(--surface-color); border: 1px solid var(--border-color); border-radius: 10px; padding: 25px; text-align: left; margin-bottom: 30px; line-height: 1.6; }
+    .instructions h3 { color: var(--primary-cyan); margin-bottom: 15px; }
+    .instructions ul { margin-left: 20px; }
+    .start-btn { background: var(--primary-blue); color: #fff; border: none; padding: 15px 30px; font-size: 1.2rem; font-weight: bold; border-radius: 5px; cursor: pointer; transition: 0.2s; text-transform: uppercase; }
+    .start-btn:hover { background: #1565c0; transform: scale(1.05); }
+
+    /* Header */
+    .header { background-color: var(--surface-color); border-bottom: 2px solid var(--primary-cyan); padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; z-index: 50; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+    .header h1 { font-size: 1.2rem; font-weight: 600; color: var(--primary-cyan); }
+    .timer-container { font-size: 1.2rem; font-weight: bold; background: #2a2a2a; padding: 5px 15px; border-radius: 5px; border: 1px solid var(--primary-blue); }
+    
+    /* Mobile Top Bar (Toggle Palette & Submit) */
+    .mobile-top-bar { display: none; width: 100%; flex-shrink: 0; z-index: 40; border-bottom: 1px solid var(--border-color); }
+    .mobile-top-bar button { flex: 1; padding: 12px; border: none; font-weight: bold; font-size: 0.95rem; cursor: pointer; text-transform: uppercase; }
+    .btn-toggle-top { background: #2a2a2a; color: var(--primary-cyan); border-right: 1px solid var(--border-color) !important; }
+    .btn-submit-top { background: var(--color-answered); color: #fff; }
+
+    /* Main Layout */
+    .main-container { display: flex; flex: 1; overflow: hidden; position: relative; }
+    
+    /* Quiz Left Panel */
+    .quiz-left-panel { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    
+    /* Question Scrolling Area */
+    .question-scroll-area { flex: 1; overflow-y: auto; padding: 20px; padding-bottom: 40px; }
+    .q-header { display: flex; justify-content: space-between; margin-bottom: 20px; font-weight: bold; font-size: 1.1rem; color: var(--primary-cyan); border-bottom: 1px solid var(--border-color); padding-bottom: 10px; }
+    .question-text { font-size: 1.1rem; line-height: 1.6; margin-bottom: 15px; }
+    .question-tamil { font-size: 1.1rem; line-height: 1.6; color: var(--primary-cyan); margin-bottom: 25px; }
+    
+    .options-list { display: flex; flex-direction: column; gap: 12px; }
+    .option-label { display: flex; align-items: center; padding: 12px 15px; background: #2a2a2a; border: 1px solid var(--border-color); border-radius: 8px; cursor: pointer; transition: 0.2s; }
+    .option-label:hover { border-color: var(--primary-cyan); background: #333; }
+    .option-label input { margin-right: 15px; transform: scale(1.2); accent-color: var(--primary-cyan); }
+    
+    /* Pinned Action Buttons Footer */
+    .action-buttons { flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 10px; padding: 15px 20px; background: var(--surface-color); border-top: 1px solid var(--border-color); z-index: 10; box-shadow: 0 -4px 10px rgba(0,0,0,0.3); }
+    .btn { padding: 10px 15px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; transition: 0.2s; color: #fff; text-transform: uppercase; font-size: 0.85rem; display: flex; justify-content: center; align-items: center; text-align: center; }
+    .btn-prev { background: #424242; }
+    .btn-prev:hover { background: #616161; }
+    .btn-clear { background: #f44336; }
+    .btn-clear:hover { background: #d32f2f; }
+    .btn-mark { background: var(--color-marked); }
+    .btn-mark:hover { background: #7b1fa2; }
+    .btn-save { background: var(--primary-blue); margin-left: auto; }
+    .btn-save:hover { background: #1565c0; }
+
+    /* Palette Section */
+    .palette-section { width: 320px; background: var(--surface-color); border-left: 1px solid var(--border-color); display: flex; flex-direction: column; transition: transform 0.3s ease; flex-shrink: 0; }
+    .palette-header { padding: 15px; border-bottom: 1px solid var(--border-color); font-weight: bold; display: flex; justify-content: space-between; align-items: center; }
+    .palette-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; padding: 15px; overflow-y: auto; }
+    .q-bubble { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.9rem; color: #fff; background: var(--color-not-visited); border: 2px solid transparent; }
+    .q-bubble.active { border-color: var(--primary-cyan); transform: scale(1.1); box-shadow: 0 0 8px var(--primary-cyan); }
+    
+    .status-0 { background: var(--color-not-visited); color: #000; } 
+    .status-1 { background: var(--color-not-answered); } 
+    .status-2 { background: var(--color-answered); } 
+    .status-3 { background: var(--color-marked); } 
+    .status-4 { background: var(--color-marked); position: relative; } 
+    .status-4::after { content: ''; position: absolute; bottom: 2px; right: 2px; width: 8px; height: 8px; background: var(--color-answered); border-radius: 50%; border: 1px solid #fff; }
+
+    .legend { padding: 15px; font-size: 0.8rem; border-top: 1px solid var(--border-color); display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .legend-box { width: 15px; height: 15px; border-radius: 3px; }
+    .btn-submit-desktop { background: var(--color-answered); width: 100%; padding: 12px; }
+
+    /* Custom Modals (No native alerts) */
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 2000; justify-content: center; align-items: center; padding: 20px; }
+    .modal-content { background: var(--surface-color); padding: 30px; border-radius: 10px; width: 100%; max-width: 500px; border: 1px solid var(--border-color); text-align: center; box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
+    .modal-content h2 { color: var(--primary-cyan); margin-bottom: 20px; }
+    .modal-actions { display: flex; justify-content: center; gap: 15px; margin-top: 25px; }
+    
+    /* Results View */
+    .results-container { max-width: 900px; margin: auto; padding: 40px 20px; text-align: center; overflow-y: auto; width: 100%; }
+    .result-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin: 30px 0; }
+    .stat-box { background: #2a2a2a; padding: 20px; border-radius: 8px; border-bottom: 4px solid #666; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .stat-box.st-score { border-color: var(--primary-cyan); grid-column: span 2; }
+    .stat-box.st-correct { border-color: var(--color-answered); }
+    .stat-box.st-wrong { border-color: var(--color-not-answered); }
+    .stat-box h3 { font-size: 2.5rem; margin-bottom: 5px; }
+    .stat-box.st-score h3 { font-size: 3.5rem; color: var(--primary-cyan); }
+    
+    /* Tabbed Review Section */
+    #detailed-review-section { display: none; margin-top: 40px; }
+    .review-tabs { display: flex; gap: 10px; margin-bottom: 20px; justify-content: center; flex-wrap: wrap; }
+    .tab-btn { background: #2a2a2a; border: 1px solid var(--border-color); color: var(--text-secondary); padding: 12px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; flex: 1; min-width: 110px; text-align: center; transition: 0.2s; }
+    .tab-btn:hover { background: #333; }
+    .tab-btn.active { color: #fff; border-bottom: 3px solid; }
+    .tab-btn[data-tab="correct"].active { border-color: var(--color-answered); background: rgba(76, 175, 80, 0.1); }
+    .tab-btn[data-tab="wrong"].active { border-color: var(--color-not-answered); background: rgba(244, 67, 54, 0.1); }
+    .tab-btn[data-tab="unattempted"].active { border-color: var(--color-not-visited); background: rgba(158, 158, 158, 0.1); }
+    
+    .tab-content { display: none; text-align: left; }
+    .tab-content.active { display: block; }
+    
+    .review-item { padding: 20px; background: #2a2a2a; margin-bottom: 15px; border-radius: 8px; border-left: 5px solid var(--border-color); }
+    .review-item.correct { border-left-color: var(--color-answered); }
+    .review-item.wrong { border-left-color: var(--color-not-answered); }
+    .review-item.unattempted { border-left-color: var(--color-not-visited); }
+    
+    .answer-tag { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 0.85rem; font-weight: bold; margin-top: 10px; }
+    .tag-correct { background: rgba(76, 175, 80, 0.2); color: #81c784; border: 1px solid #4caf50; }
+    .tag-wrong { background: rgba(244, 67, 54, 0.2); color: #e57373; border: 1px solid #f44336; }
+    .tag-unattempted { background: rgba(158, 158, 158, 0.2); color: #e0e0e0; border: 1px solid #9e9e9e; }
+    
+    .explanation-box { margin-top: 12px; padding: 12px; background: #1e1e1e; border-radius: 5px; border-left: 3px solid var(--primary-cyan); font-size: 0.95rem; line-height: 1.5; color: #ddd; }
+
+    /* MOBILE SPECIFIC OVERRIDES */
+    @media (max-width: 768px) {
+        .mobile-top-bar { display: flex; }
+        .palette-section { position: absolute; top: 0; right: 0; height: 100%; transform: translateX(100%); z-index: 100; box-shadow: -5px 0 15px rgba(0,0,0,0.5); }
+        .palette-section.open { transform: translateX(0); }
+        
+        .result-grid { grid-template-columns: 1fr; }
+        .stat-box.st-score { grid-column: span 1; }
+        
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            padding: 10px;
+            padding-bottom: max(10px, env(safe-area-inset-bottom));
+        }
+        .btn-save { grid-column: span 2; margin-left: 0; padding: 15px; font-size: 1.1rem; order: 1; }
+        .btn-mark { order: 2; padding: 12px; }
+        .btn-clear { order: 3; padding: 12px; }
+        .btn-prev { grid-column: span 2; order: 4; padding: 12px; }
+    }
+</style>
+</head>
+<body>
+
+<!-- VIEW 1: Landing Page -->
+<div id="view-landing" class="view active">
+    <div class="landing-container">
+        <h1>RRB History and Himalayas</h1>
+        <div class="instructions">
+            <h3>📝 Instructions:</h3>
+            <ul>
+                <li><strong>Total Questions:</strong> 100 (Bilingual: English & Tamil).</li>
+                <li><strong>Time Allotted:</strong> 30 Minutes.</li>
+                <li><strong>Marking Scheme:</strong> +1 mark for correct answers, <strong>-0.33 marks</strong> for incorrect answers.</li>
+                <li>Questions are shuffled automatically for every attempt.</li>
+                <li>Use the Question Palette to navigate. You can Mark questions for review.</li>
+                <li>Ensure you have a stable connection. Do not refresh the page during the exam.</li>
+            </ul>
+        </div>
+        <button class="start-btn" onclick="startQuiz()">I am ready to begin</button>
+    </div>
+</div>
+
+<!-- VIEW 2: Main Quiz -->
+<div id="view-quiz" class="view">
+    
+    <div class="header">
+        <h1>RRB Revision</h1>
+        <div class="timer-container" id="timer">30:00</div>
+    </div>
+
+    <!-- Mobile Explicit Top Bar -->
+    <div class="mobile-top-bar">
+        <button class="btn-toggle-top" onclick="togglePalette()">☰ Question Palette</button>
+        <button class="btn-submit-top" onclick="showSubmitConfirm()">Submit Exam</button>
+    </div>
+
+    <div class="main-container">
+        
+        <!-- Question Panel (Scrollable content + Fixed Footer) -->
+        <div class="quiz-left-panel">
+            
+            <div class="question-scroll-area">
+                <div class="q-header">
+                    <span id="q-no">Question 1</span>
+                    <span style="color: var(--text-secondary); font-size: 0.9rem;">Negative Marks: -0.33</span>
+                </div>
+                
+                <div class="question-text" id="q-text-en">Loading...</div>
+                <div class="question-tamil" id="q-text-ta">ஏற்றுகிறது...</div>
+                
+                <div class="options-list" id="options-container"></div>
+            </div>
+            
+            <!-- Fixed Action Buttons Footer -->
+            <div class="action-buttons">
+                <button class="btn btn-save" onclick="saveAndNext()">Save & Next ►</button>
+                <button class="btn btn-mark" onclick="markAndNext()">Mark & Next</button>
+                <button class="btn btn-clear" onclick="clearResponse()">Clear</button>
+                <button class="btn btn-prev" onclick="prevQuestion()">◄ Previous</button>
+            </div>
+            
+        </div>
+        
+        <!-- Collapsible Palette -->
+        <div class="palette-section" id="palette">
+            <div class="palette-header">
+                <span>Question Palette</span>
+                <button onclick="togglePalette()" class="btn btn-prev" style="padding: 5px; display: none;" id="close-palette-btn">X</button>
+            </div>
+            <div class="palette-grid" id="palette-grid"></div>
+            <div class="legend">
+                <div class="legend-item"><div class="legend-box status-2"></div> Answered</div>
+                <div class="legend-item"><div class="legend-box status-1"></div> Not Answered</div>
+                <div class="legend-item"><div class="legend-box status-0"></div> Not Visited</div>
+                <div class="legend-item"><div class="legend-box status-3"></div> Marked</div>
+                <div class="legend-item"><div class="legend-box status-4"></div> Ans & Marked</div>
+            </div>
+            <div style="padding: 15px;">
+                <button class="btn btn-submit btn-submit-desktop" onclick="showSubmitConfirm()">SUBMIT EXAM</button>
+            </div>
+        </div>
+        
+    </div>
+</div>
+
+<!-- Custom Confirmation Modal -->
+<div class="modal-overlay" id="confirm-modal">
+    <div class="modal-content">
+        <h2>Submit Exam?</h2>
+        <p>Are you sure you want to submit? You will not be able to change your answers.</p>
+        <p id="unanswered-warning" style="color: var(--color-not-answered); margin-top: 10px; font-weight: bold; display: none;"></p>
+        <div class="modal-actions">
+            <button class="btn btn-prev" onclick="closeSubmitConfirm()">No, Go Back</button>
+            <button class="btn btn-submit" style="width: auto; margin-top: 0; padding: 10px 20px;" onclick="submitExam()">Yes, Submit</button>
+        </div>
+    </div>
+</div>
+
+<!-- VIEW 3: Results & Review -->
+<div id="view-results" class="view">
+    <div class="results-container">
+        <h1 style="color: var(--primary-cyan); font-size: 2.2rem; margin-bottom: 20px;">Exam Submitted Successfully</h1>
+        
+        <div class="result-grid">
+            <div class="stat-box st-score">
+                <div>Final Score</div>
+                <h3 id="res-score">0.00</h3>
+                <div style="color: var(--text-secondary); font-size: 0.9rem;" id="out-of-text">(Out of 100)</div>
+            </div>
+            <div class="stat-box st-correct">
+                <h3 id="res-correct">0</h3>
+                <div>Correct</div>
+            </div>
+            <div class="stat-box st-wrong">
+                <h3 id="res-wrong">0</h3>
+                <div>Incorrect</div>
+            </div>
+        </div>
+        
+        <p style="font-size: 1.1rem; color: var(--text-secondary); margin-bottom: 25px;">Unattempted Questions: <strong id="res-unattempted" style="color: #fff;">0</strong></p>
+        
+        <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;" id="post-exam-actions">
+            <button class="btn btn-save" onclick="showDetailedReview()">View Detailed Review</button>
+            <button class="btn btn-prev" onclick="location.reload()">Restart Quiz</button>
+        </div>
+        
+        <!-- 3-Section Tabbed Review -->
+        <div id="detailed-review-section">
+            <h2 style="margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">Test Review</h2>
+            
+            <div class="review-tabs">
+                <button class="tab-btn" data-tab="correct" onclick="switchTab('correct')">Correct (<span id="tab-count-correct">0</span>)</button>
+                <button class="tab-btn" data-tab="wrong" onclick="switchTab('wrong')">Incorrect (<span id="tab-count-wrong">0</span>)</button>
+                <button class="tab-btn" data-tab="unattempted" onclick="switchTab('unattempted')">Unattempted (<span id="tab-count-unattempted">0</span>)</button>
+            </div>
+            
+            <div id="review-content-correct" class="tab-content"></div>
+            <div id="review-content-wrong" class="tab-content"></div>
+            <div id="review-content-unattempted" class="tab-content"></div>
+        </div>
+        
+    </div>
+</div>
+
+<script>
+
+let quizData = [];
+let currentQ = 0;
+let answers = [];
+let status = []; // 0: Not Visited, 1: Not Answered, 2: Answered, 3: Marked, 4: Answered & Marked
+const baseQuizData = [
+    // ================= 20 MUGHAL EMPIRE STANDARD MCQS (Q1 - Q20) =================
+    // Block 1 (0, 1, 2, 3) - Babur & Humayun
+    // 1 (a: 0)
+    {
+        qE: "Who invited Babur to India to fight against Sultan Ibrahim Lodi?",
+        qT: "சுல்தான் இப்ராஹிம் லோடிக்கு எதிராகப் போரிட பாபரை இந்தியாவிற்கு அழைத்தவர் யார்?",
+        oE: ["Daulat Khan Lodi", "Rana Sanga", "Medini Rai", "Mahmud Lodi"],
+        oT: ["தௌலத் கான் லோடி", "ராணா சங்கா", "மேதினி ராய்", "மஹ்மூத் லோடி"],
+        a: 0,
+        exp: "Daulat Khan Lodi invited Babur to India to fight against Ibrahim Lodi."
+    },
+    // 2 (a: 1)
+    {
+        qE: "In which year did Babur assume the title of 'Padsha' at Kabul?",
+        qT: "பாபர் காபூலில் 'பாட்ஷா' என்ற பட்டத்தை எந்த ஆண்டில் சூட்டிக்கொண்டார்?",
+        oE: ["1504 AD", "1507 AD", "1519 AD", "1526 AD"],
+        oT: ["கி.பி. 1504", "கி.பி. 1507", "கி.பி. 1519", "கி.பி. 1526"],
+        a: 1,
+        exp: "Babur conquered Kabul in 1504 AD and assumed the title 'Padsha' there in 1507 AD."
+    },
+    // 3 (a: 2)
+    {
+        qE: "After which 1527 battle against Rana Sanga of Mewar did Babur assume the title 'Ghazi'?",
+        qT: "மேவாரின் ராணா சங்காவிற்கு எதிரான 1527-ஆம் ஆண்டின் எந்தப் போருக்குப் பிறகு பாபர் 'காஜி' என்ற பட்டத்தைச் சூட்டிக்கொண்டார்?",
+        oE: ["First Battle of Panipat", "Battle of Chanderi", "Battle of Khanwa", "Battle of Ghagra"],
+        oT: ["முதலாம் பானிபட் போர்", "சந்தேரிப் போர்", "கான்வா போர்", "காக்ரா போர்"],
+        a: 2,
+        exp: "Babur defeated Rana Sanga in the Battle of Khanwa (1527) and assumed the title 'Ghazi'."
+    },
+    // 4 (a: 3)
+    {
+        qE: "Who translated Babur's Turkish autobiography 'Tuzuk-i-Baburi' into Persian as 'Baburnama'?",
+        qT: "பாபரின் துருக்கிய சுயசரிதையான 'துசுக்-இ-பாபுரி' நூலை 'பாபர்நாமா' என்ற பெயரில் பாரசீக மொழியில் மொழிபெயர்த்தவர் யார்?",
+        oE: ["Abul Fazal", "Faizi", "Madam Beveridge", "Abdur Rahim Khan-i-Khana"],
+        oT: ["அபுல் ஃபசல்", "ஃபைசி", "மேடம் பெவரிட்ஜ்", "அப்துர் ரஹீம் கான்-இ-கானா"],
+        a: 3,
+        exp: "Abdur Rahim Khan-i-Khana translated Tuzuk-i-Baburi into Persian, while Madam Beveridge translated it into English."
+    },
+
+    // Block 2 (2, 0, 3, 1) - Humayun & Sher Shah Suri
+    // 5 (a: 2)
+    {
+        qE: "Which queen of Mewar sent a Rakhi to Humayun seeking protection against Bahadur Shah of Gujarat?",
+        qT: "குஜராத்தின் பகதூர் ஷாவிடமிருந்து பாதுகாப்பு கோரி ஹுமாயூனுக்கு ராக்கி அனுப்பிய மேவார் ராணி யார்?",
+        oE: ["Harka Bai", "Bega Begum", "Rani Karnawati", "Gulbadan Begum"],
+        oT: ["ஹர்கா பாய்", "பேகா பேகம்", "ராணி கர்ணாவதி", "குல்பதன் பேகம்"],
+        a: 2,
+        exp: "Rani Karnawati of Mewar sent a Rakhi to Humayun seeking his protection against Bahadur Shah of Gujarat."
+    },
+    // 6 (a: 0)
+    {
+        qE: "Who wrote 'Humayun-Nama', the biography of Emperor Humayun?",
+        qT: "பேரரசர் ஹுமாயூனின் வாழ்க்கை வரலாறான 'ஹுமாயூன்-நாமா' நூலை எழுதியவர் யார்?",
+        oE: ["Gulbadan Begum", "Bega Begum", "Nur Jahan", "Mumtaz Mahal"],
+        oT: ["குல்பதன் பேகம்", "பேகா பேகம்", "நூர்ஜஹான்", "மும்தாஜ் மஹால்"],
+        a: 0,
+        exp: "Humayun-Nama was written by Humayun's sister, Gulbadan Begum."
+    },
+    // 7 (a: 3)
+    {
+        qE: "Who was the architect of Humayun's Tomb in New Delhi, the first monumental building in India built in the Charbagh style?",
+        qT: "சார்பாக் பாணியில் இந்தியாவில் கட்டப்பட்ட முதல் நினைவுச் சின்னமான புதுடெல்லி ஹுமாயூன் கல்லறையின் கட்டிடக் கலைஞர் யார்?",
+        oE: ["Ustad Ahmad Lahori", "Abdul Hamid Lahori", "Mutamid Khan", "Mirak Mirza Ghiyath"],
+        oT: ["உஸ்தாத் அகமது லாகூரி", "அப்துல் ஹமீத் லாகூரி", "முதமித் கான்", "மிரக் மிர்சா கியாத்"],
+        a: 3,
+        exp: "Mirak Mirza Ghiyath was the architect of Humayun's Tomb, built by Bega Begum (Haji Begum)."
+    },
+    // 8 (a: 1)
+    {
+        qE: "What was the original name of Sher Shah Suri, who introduced the silver coin 'Rupia' and built the Grand Trunk Road?",
+        qT: "'ருபியா' வெள்ளி நாணயத்தை அறிமுகப்படுத்தி கிராண்ட் டிரங்க் சாலையைக் கட்டிய ஷெர் ஷா சூரியின் இயற்பெயர் என்ன?",
+        oE: ["Hasan Khan", "Farid Khan", "Jalal Khan", "Bairam Khan"],
+        oT: ["ஹசன் கான்", "ஃபரித் கான்", "ஜலால் கான்", "பைராம் கான்"],
+        a: 1,
+        exp: "Sher Shah Suri's original name was Farid Khan."
+    },
+
+    // Block 3 (1, 3, 0, 2) - Sher Shah Suri & Akbar
+    // 9 (a: 1)
+    {
+        qE: "During the conquest of which fort did Sher Shah Suri die in 1545 AD due to a gunpowder explosion?",
+        qT: "கி.பி. 1545-இல் எந்தக் கோட்டையைக் கைப்பற்றும் போது ஏற்பட்ட வெடிமருந்து வெடிப்பில் ஷெர் ஷா சூரி உயிரிழந்தார்?",
+        oE: ["Asirgarh", "Kalinjar", "Chittorgarh", "Purana Quila"],
+        oT: ["அசீர்கர்", "கலிஞ்சர்", "சித்தூர்கர்", "புராணா கிலா"],
+        a: 1,
+        exp: "Sher Shah Suri died in 1545 AD during the conquest of Kalinjar, and his tomb is in Sasaram, Bihar."
+    },
+    // 10 (a: 3)
+    {
+        qE: "At which place in Punjab was Akbar crowned at the age of 13 under the regency of Bairam Khan?",
+        qT: "பைராம் கானின் பாதுகாப்பில் 13 வயதில் அக்பருக்குப் பஞ்சாபின் எந்த இடத்தில் முடிசூட்டு விழா நடைபெற்றது?",
+        oE: ["Lahore", "Panipat", "Amritsar", "Kalanaur"],
+        oT: ["லாகூர்", "பானிபட்", "அமிர்தசரஸ்", "கலனௌர்"],
+        a: 3,
+        exp: "Akbar ascended the throne at the age of 13 at Kalanaur, Punjab."
+    },
+    // 11 (a: 0)
+    {
+        qE: "Who led the Mughal army against Maharana Pratap of Mewar in the Battle of Haldighati in 1576?",
+        qT: "1576 ஹால்டிகாட் போரில் மேவாரின் மகாராணா பிரதாப்பிற்கு எதிராக முகலாயப் படைக்குத் தலைமை தாங்கியவர் யார்?",
+        oE: ["Raja Man Singh", "Bairam Khan", "Raja Todarmal", "Raja Bharmal"],
+        oT: ["ராஜா மான் சிங்", "பைராம் கான்", "ராஜா தோடர்மால்", "ராஜா பர்மால்"],
+        a: 0,
+        exp: "Raja Man Singh of Amer led the Mughal army against Maharana Pratap in the Battle of Haldighati (1576)."
+    },
+    // 12 (a: 2)
+    {
+        qE: "Who was the only Hindu to follow Din-i-Ilahi, the syncretic code of conduct proclaimed by Akbar in 1581?",
+        qT: "1581-இல் அக்பர் அறிவித்த தீன்-இ-இலாஹி கோட்பாட்டைப் பின்பற்றிய ஒரே இந்து யார்?",
+        oE: ["Raja Man Singh", "Raja Todarmal", "Birbal", "Miyan Tansen"],
+        oT: ["ராஜா மான் சிங்", "ராஜா தோடர்மால்", "பீர்பால்", "மியான் தான்சேன்"],
+        a: 2,
+        exp: "Birbal (original name Mahesh Das) was the only Hindu to follow Din-i-Ilahi."
+    },
+
+    // Block 4 (3, 2, 1, 0) - Akbar & Jahangir
+    // 13 (a: 3)
+    {
+        qE: "Who introduced the Dahsala (or Zabti) land revenue system during Akbar's reign?",
+        qT: "அக்பரின் ஆட்சிக்காலத்தில் தஹ்சாலா (ஜப்தி) நிலவரி முறையை அறிமுகப்படுத்தியவர் யார்?",
+        oE: ["Abul Fazal", "Bairam Khan", "Birbal", "Raja Todarmal"],
+        oT: ["அபுல் ஃபசல்", "பைராம் கான்", "பீர்பால்", "ராஜா தோடர்மால்"],
+        a: 3,
+        exp: "Raja Todarmal (Akbar's Finance Minister/Diwan) introduced the Dahsala or Zabti land revenue system."
+    },
+    // 14 (a: 2)
+    {
+        qE: "What was the name of the translation department established by Emperor Akbar?",
+        qT: "பேரரசர் அக்பரால் நிறுவப்பட்ட மொழிபெயர்ப்புத் துறையின் பெயர் என்ன?",
+        oE: ["Ibadat Khana", "Diwan-i-Khas", "Maktab Khana", "Zanjir-i-Adal"],
+        oT: ["இபாதத் கானா", "திவான்-இ-காஸ்", "மக்தப் கானா", "ஜஞ்சீர்-இ-அதால்"],
+        a: 2,
+        exp: "Akbar's translation department was called Maktab Khana, where Mahabharata was translated as 'Razmnama'."
+    },
+    // 15 (a: 1)
+    {
+        qE: "Which Sikh Guru was executed by Jahangir for giving refuge to his rebellious son Prince Khusrau?",
+        qT: "ஜஹாங்கீரின் கலகக்கார மகனான இளவரசர் குஸ்ராவிற்கு அடைக்கலம் கொடுத்ததற்காக ஜஹாங்கீரால் தூக்கிலிடப்பட்ட சீக்கிய குரு யார்?",
+        oE: ["Guru Nanak Dev", "Guru Arjan Dev", "Guru Ram Das", "Guru Tegh Bahadur"],
+        oT: ["குரு நானக் தேவ்", "குரு அர்ஜன் தேவ்", "குரு ராம் தாஸ்", "குரு தேஜ் பகதூர்"],
+        a: 1,
+        exp: "Jahangir executed the 5th Sikh Guru, Guru Arjan Dev, for giving refuge to Prince Khusrau."
+    },
+    // 16 (a: 0)
+    {
+        qE: "Which monument in Agra, built by Nur Jahan for her father, marked the first use of Pietra Dura decoration?",
+        qT: "நூர்ஜஹான் தனது தந்தைக்காக ஆக்ராவில் கட்டிய எந்த நினைவுச் சின்னத்தில் முதன்முதலில் பியட்ரா டியூரா வேலைப்பாடு பயன்படுத்தப்பட்டது?",
+        oE: ["Tomb of Itimad-ud-Daulah", "Taj Mahal", "Moti Masjid", "Salim Chisti's Tomb"],
+        oT: ["இதிமாத்-உத்-தௌலா கல்லறை", "தாஜ்மஹால்", "மோதி மசூதி", "சலீம் சிஷ்டி கல்லறை"],
+        a: 0,
+        exp: "The Tomb of Itimad-ud-Daulah in Agra, built by Nur Jahan for her father, featured the first use of Pietra Dura."
+    },
+
+    // Block 5 (0, 2, 1, 3) - Shah Jahan
+    // 17 (a: 0)
+    {
+        qE: "What new administrative unit did Shah Jahan introduce between the Subah and the Pargana?",
+        qT: "சுபா மற்றும் பர்கானாவிற்கு இடையே ஷாஜகான் அறிமுகப்படுத்திய புதிய நிர்வாக அலகு எது?",
+        oE: ["Chakla", "Sarkar", "Jagir", "Mansab"],
+        oT: ["சக்லா", "சர்க்கார்", "ஜாகீர்", "மன்சப்"],
+        a: 0,
+        exp: "Shah Jahan introduced 'Chakla' between Subah and Pargana (Subah → Chakla → Pargana)."
+    },
+    // 18 (a: 2)
+    {
+        qE: "Who was the chief architect of the Taj Mahal in Agra, built between 1632 and 1653?",
+        qT: "1632 முதல் 1653 வரை கட்டப்பட்ட ஆக்ரா தாஜ்மஹாலின் தலைமைக் கட்டிடக் கலைஞர் யார்?",
+        oE: ["Mirak Mirza Ghiyath", "Abdul Hamid Lahori", "Ustad Ahmad Lahori", "Mutamid Khan"],
+        oT: ["மிரக் மிர்சா கியாத்", "அப்துல் ஹமீத் லாகூரி", "உஸ்தாத் அகமது லாகூரி", "முதமித் கான்"],
+        a: 2,
+        exp: "Ustad Ahmad Lahori was the chief architect of the Taj Mahal, which was declared a UNESCO World Heritage Site in 1983."
+    },
+    // 19 (a: 1)
+    {
+        qE: "Who looted Shah Jahan's Peacock Throne (Takht-e-Taus) and the Kohinoor diamond in 1739 AD?",
+        qT: "கி.பி. 1739-இல் ஷாஜகானின் மயிலாசனம் மற்றும் கோஹினூர் வைரத்தைக் கொள்ளையடித்தவர் யார்?",
+        oE: ["Ahmad Shah Abdali", "Nadir Shah", "Timur", "Aurangzeb"],
+        oT: ["அகமது ஷா அப்தாலி", "நாதிர் ஷா", "தைமூர்", "ஔரங்கசீப்"],
+        a: 1,
+        exp: "Nadir Shah looted the Peacock Throne (Takht-e-Taus) and the Kohinoor diamond in 1739 AD."
+    },
+    // 20 (a: 3)
+    {
+        qE: "Who authored 'Padshahnama' (Badshahnama), the official chronicle of Shah Jahan's reign?",
+        qT: "ஷாஜகானின் ஆட்சிக்கால வரலாறான 'பாட்ஷாநாமா' நூலை எழுதியவர் யார்?",
+        oE: ["Abul Fazal", "Mutamid Khan", "Francois Bernier", "Abdul Hamid Lahori"],
+        oT: ["அபுல் ஃபசல்", "முதமித் கான்", "பிரான்சுவா பெர்னியர்", "அப்துல் ஹமீத் லாகூரி"],
+        a: 3,
+        exp: "Abdul Hamid Lahori wrote 'Padshahnama' (Badshahnama)."
+    },
+
+    // ================= 20 CIVIL DISOBEDIENCE MOVEMENT STANDARD MCQS (Q21 - Q40) =================
+    // Block 6 (1, 0, 3, 2)
+    // 21 (a: 1)
+    {
+        qE: "By what popular name was Viceroy Lord Irwin's 1929 declaration promising Dominion Status for India known?",
+        qT: "இந்தியாவிற்கு டொமினியன் அந்தஸ்து வழங்கப்படும் என 1929-இல் வைஸ்ராய் இர்வின் பிரபு வெளியிட்ட அறிவிப்பு எவ்வாறு அழைக்கப்பட்டது?",
+        oE: ["August Declaration", "Deepavali Declaration", "Delhi Declaration", "Lahore Declaration"],
+        oT: ["ஆகஸ்ட் பிரகடனம்", "தீபாவளி பிரகடனம்", "டெல்லி பிரகடனம்", "லாகூர் பிரகடனம்"],
+        a: 1,
+        exp: "Lord Irwin's 1929 declaration is also known as the 'Deepavali Declaration'."
+    },
+    // 22 (a: 0)
+    {
+        qE: "Who presided over the December 1929 Lahore Session of the Indian National Congress where 'Purna Swaraj' was adopted?",
+        qT: "1929 டிசம்பரில் 'பூரண சுயராஜ்யம்' இலக்காக ஏற்றுக்கொள்ளப்பட்ட லாகூர் காங்கிரஸ் மாநாட்டிற்குத் தலைமை தாங்கியவர் யார்?",
+        oE: ["Jawaharlal Nehru", "Motilal Nehru", "Mahatma Gandhi", "Sardar Vallabhbhai Patel"],
+        oT: ["ஜவஹர்லால் நேரு", "மோதிலால் நேரு", "மகாத்மா காந்தி", "சர்தார் வல்லபாய் படேல்"],
+        a: 0,
+        exp: "Jawaharlal Nehru presided over the December 1929 Lahore Session of the INC."
+    },
+    // 23 (a: 3)
+    {
+        qE: "On the banks of which river did Jawaharlal Nehru hoist the Tricolour flag on December 31, 1929?",
+        qT: "1929 டிசம்பர் 31 அன்று எந்த நதிக்கரையில் ஜவஹர்லால் நேரு மூவர்ணக் கொடியை ஏற்றினார்?",
+        oE: ["Sutlej River", "Jhelum River", "Chenab River", "Ravi River"],
+        oT: ["சட்லஜ் நதி", "ஜீலம் நதி", "செனாப் நதி", "ராவி நதி"],
+        a: 3,
+        exp: "Jawaharlal Nehru hoisted the Tricolour flag on the banks of the Ravi River on December 31, 1929."
+    },
+    // 24 (a: 2)
+    {
+        qE: "By what percentage did Mahatma Gandhi's 11-Point Demands ask Viceroy Lord Irwin to reduce military expenditure and civil servants' salaries?",
+        qT: "மகாத்மா காந்தியின் 11 அம்சக் கோரிக்கைகளில் ராணுவச் செலவையும் அரசு ஊழியர்களின் ஊதியத்தையும் எத்தனை சதவீதம் குறைக்கக் கோரப்பட்டது?",
+        oE: ["20%", "25%", "50%", "35%"],
+        oT: ["20%", "25%", "50%", "35%"],
+        a: 2,
+        exp: "Gandhi's 11-Point Demands asked for a 50% reduction in both military spending and civil servants' salaries."
+    },
+
+    // Block 7 (3, 1, 2, 0)
+    // 25 (a: 3)
+    {
+        qE: "How many delegates marched with Mahatma Gandhi from Sabarmati Ashram on March 12, 1930 at the start of the Dandi March?",
+        qT: "1930 மார்ச் 12 அன்று தண்டி யாத்திரையின் தொடக்கத்தில் சபர்மதி ஆசிரமத்திலிருந்து மகாத்மா காந்தியுடன் எத்தனை தொண்டர்கள் புறப்பட்டனர்?",
+        oE: ["65", "72", "84", "78"],
+        oT: ["65", "72", "84", "78"],
+        a: 3,
+        exp: "Mahatma Gandhi marched 241 miles with 78 delegates from Sabarmati Ashram to Dandi (Navsari district, Gujarat)."
+    },
+    // 26 (a: 1)
+    {
+        qE: "Which international publication initially mocked Mahatma Gandhi's physique during the Dandi March but later named him 'Man of the Year'?",
+        qT: "தண்டி யாத்திரையின் போது மகாத்மா காந்தியின் உடலமைப்பை ஆரம்பத்தில் கேலி செய்து பின்னர் அவரை 'ஆண்டின் சிறந்த மனிதர்' எனப் பெயரிட்ட சர்வதேச இதழ் எது?",
+        oE: ["The Economist", "Time Magazine", "Newsweek", "The Guardian"],
+        oT: ["தி எகனாமிஸ்ட்", "டைம் இதழ்", "நியூஸ்வீக்", "தி கார்டியன்"],
+        a: 1,
+        exp: "Time Magazine covered the Dandi March and later named Mahatma Gandhi 'Man of the Year'."
+    },
+    // 27 (a: 2)
+    {
+        qE: "Who led the Dharasana Salt Works raid immediately after Mahatma Gandhi's arrest in May 1930?",
+        qT: "மே 1930-இல் மகாத்மா காந்தி கைது செய்யப்பட்ட உடனேயே தர்சனா உப்பு ஆலை சத்தியாகிரகத்திற்குத் தலைமை ஏற்றவர் யார்?",
+        oE: ["Sarojini Naidu", "Manilal Gandhi", "Abbas Tyabji", "Imam Sahib"],
+        oT: ["சரோஜினி நாயுடு", "மணிலால் காந்தி", "அப்பாஸ் தியாப்ஜி", "இமாம் சாகிப்"],
+        a: 2,
+        exp: "After Gandhi's arrest, the Dharasana raid was led first by Abbas Tyabji, and after his arrest by Sarojini Naidu, Imam Sahib, and Manilal."
+    },
+    // 28 (a: 0)
+    {
+        qE: "Which leader famously told Mahatma Gandhi during the Salt Satyagraha, 'Do not restrict this movement to men alone'?",
+        qT: "உப்பு சத்தியாகிரகத்தின் போது 'இந்த இயக்கத்தை ஆண்களுக்கு மட்டுமே மட்டுப்படுத்தாதீர்கள்' என்று மகாத்மா காந்தியிடம் கூறியவர் யார்?",
+        oE: ["Kamaladevi Chattopadhyay", "Sarojini Naidu", "Aruna Asaf Ali", "Usha Mehta"],
+        oT: ["கமலாதேவி சட்டோபாத்யாய", "சரோஜினி நாயுடு", "அருணா ஆசப் அலி", "உஷா மேத்தா"],
+        a: 0,
+        exp: "Kamaladevi Chattopadhyay famously urged Gandhi: 'Do not restrict this movement to men alone.'"
+    },
+
+    // Block 8 (2, 3, 0, 1)
+    // 29 (a: 2)
+    {
+        qE: "Between which two places in Tamil Nadu did C. Rajagopalachari lead a Salt March during the Civil Disobedience Movement?",
+        qT: "சட்டமறுப்பு இயக்கத்தின் போது தமிழ்நாட்டில் எந்த இரு இடங்களுக்கு இடையே சி. ராஜகோபாலாச்சாரி உப்பு யாத்திரையை வழிநடத்தினார்?",
+        oE: ["Madurai and Rameswaram", "Chennai and Mahabalipuram", "Trichinopoly and Vedaranyam", "Thanjavur and Nagapattinam"],
+        oT: ["மதுரை மற்றும் ராமேஸ்வரம்", "சென்னை மற்றும் மகாபலிபுரம்", "திருச்சிராப்பள்ளி மற்றும் வேதாரண்யம்", "தஞ்சாவூர் மற்றும் நாகப்பட்டினம்"],
+        a: 2,
+        exp: "C. Rajagopalachari led a Salt March from Trichinopoly to Vedaranyam in Tamil Nadu."
+    },
+    // 30 (a: 3)
+    {
+        qE: "At which pond in Bihar did Ambika Kant Sinha violate the Salt Law during the Civil Disobedience Movement?",
+        qT: "சட்டமறுப்பு இயக்கத்தின் போது பீகாரின் எந்தக் குளத்தில் அம்பிகா காந்த் சின்ஹா உப்புச் சட்டத்தை மீறினார்?",
+        oE: ["Surha Tal", "Sukhna Pond", "Pushkar Pond", "Nakhas Pond"],
+        oT: ["சுர்ஹா தால்", "சுக்னா குளம்", "புஷ்கர் குளம்", "நகாஸ் குளம்"],
+        a: 3,
+        exp: "In Bihar, Ambika Kant Sinha violated the Salt Law at Nakhas Pond."
+    },
+    // 31 (a: 0)
+    {
+        qE: "What was the name of the non-violent volunteer organization founded by Khan Abdul Ghaffar Khan in the North-West Frontier Province?",
+        qT: "வடமேற்கு எல்லைப்புற மாகாணத்தில் கான் அப்துல் கபார் கான் நிறுவிய அகிம்சைத் தொண்டர் அமைப்பின் பெயர் என்ன?",
+        oE: ["Khudai Khidmatgar", "Harijan Sevak Sangh", "Forward Bloc", "Vanar Sena"],
+        oT: ["குடாய் கித்மத்கர்", "ஹரிஜன் சேவக் சங்கம்", "ஃபார்வர்டு பிளாக்", "வானர சேனா"],
+        a: 0,
+        exp: "Khan Abdul Ghaffar Khan (Frontier Gandhi) founded Khudai Khidmatgar (Servants of God) and launched the Red Shirt Movement."
+    },
+    // 32 (a: 1)
+    {
+        qE: "Which movement in Manipur and Nagaland was led by Rani Gaidinliu against British rule?",
+        qT: "மணிப்பூர் மற்றும் நாகாலாந்தில் ஆங்கிலேயர்களுக்கு எதிராக ராணி கைடின்லியு தலைமை தாங்கிய இயக்கம் எது?",
+        oE: ["Eka Movement", "Heraka Movement", "Kuka Movement", "Red Shirt Movement"],
+        oT: ["ஏகா இயக்கம்", "ஹெராகா இயக்கம்", "கூகா இயக்கம்", "செஞ்சட்டை இயக்கம்"],
+        a: 1,
+        exp: "Rani Gaidinliu led the Heraka movement in Manipur and Nagaland and was imprisoned for 14 years."
+    },
+
+    // Block 9 (0, 3, 2, 1)
+    // 33 (a: 0)
+    {
+        qE: "In which province did students protest against the Cunningham Circular, which forced them to sign a pledge of good behavior?",
+        qT: "நன்னடத்தை உறுதிமொழியில் கையெழுத்திடக் கட்டாயப்படுத்திய கன்னிங்ஹாம் சுற்றறிக்கைக்கு எதிராக எந்த மாகாணத்தில் மாணவர்கள் போராடினர்?",
+        oE: ["Assam", "Bengal", "Bihar", "Central Provinces"],
+        oT: ["அசாம்", "வங்காளம்", "பீகார்", "மத்திய மாகாணங்கள்"],
+        a: 0,
+        exp: "Students in Assam protested against the circular issued by J. R. Cunningham."
+    },
+    // 34 (a: 3)
+    {
+        qE: "On which date was the Gandhi-Irwin Pact (also known as the Delhi Pact) signed?",
+        qT: "டெல்லி ஒப்பந்தம் என்றும் அழைக்கப்படும் காந்தி-இர்வின் ஒப்பந்தம் எந்தத் தேதியில் கையெழுத்தானது?",
+        oE: ["26 January 1931", "23 March 1931", "29 March 1931", "5 March 1931"],
+        oT: ["ஜனவரி 26, 1931", "மார்ச் 23, 1931", "மார்ச் 29, 1931", "மார்ச் 5, 1931"],
+        a: 3,
+        exp: "The Gandhi-Irwin Pact was signed on March 5, 1931."
+    },
+    // 35 (a: 2)
+    {
+        qE: "Who presided over the March 1931 Karachi Session of the Indian National Congress where resolutions on Fundamental Rights and National Economic Policy were adopted?",
+        qT: "அடிப்படை உரிமைகள் மற்றும் தேசிய பொருளாதாரக் கொள்கை தீர்மானங்கள் நிறைவேற்றப்பட்ட 1931 மார்ச் கராச்சி மாநாட்டிற்குத் தலைமை தாங்கியவர் யார்?",
+        oE: ["Jawaharlal Nehru", "Subhash Chandra Bose", "Sardar Vallabhbhai Patel", "Rajendra Prasad"],
+        oT: ["ஜவஹர்லால் நேரு", "சுபாஷ் சந்திர போஸ்", "சர்தார் வல்லபாய் படேல்", "ராஜேந்திர பிரசாத்"],
+        a: 2,
+        exp: "Sardar Vallabhbhai Patel presided over the Karachi Session on March 29, 1931."
+    },
+    // 36 (a: 1)
+    {
+        qE: "Which British Prime Minister announced the Communal Award in 1932 granting separate electorates to the Depressed Classes?",
+        qT: "ஒடுக்கப்பட்ட வகுப்பினருக்குத் தனித் தொகுதிகளை வழங்கும் வகுப்புவாரிப் பிரதிநிதித்துவத்தை 1932-இல் அறிவித்த பிரிட்டிஷ் பிரதமர் யார்?",
+        oE: ["Winston Churchill", "Ramsay MacDonald", "Clement Attlee", "Stanley Baldwin"],
+        oT: ["வின்ஸ்டன் சர்ச்சில்", "ராம்சே மெக்டொனால்ட்", "கிளெமென்ட் அட்லி", "ஸ்டான்லி பால்ட்வின்"],
+        a: 1,
+        exp: "British PM Ramsay MacDonald announced the Communal Award in 1932."
+    },
+
+    // Block 10 (1, 2, 0, 3)
+    // 37 (a: 1)
+    {
+        qE: "Who signed the Poona Pact on September 24, 1932 on behalf of Mahatma Gandhi alongside Dr. B. R. Ambedkar?",
+        qT: "1932 செப்டம்பர் 24 அன்று டாக்டர் பி. ஆர். அம்பேத்கருடன் மகாத்மா காந்தியின் சார்பாகப் பூனா ஒப்பந்தத்தில் கையெழுத்திட்டவர் யார்?",
+        oE: ["Sardar Vallabhbhai Patel", "Madan Mohan Malaviya", "Jawaharlal Nehru", "C. Rajagopalachari"],
+        oT: ["சர்தார் வல்லபாய் படேல்", "மதன் மோகன் மாளவியா", "ஜவஹர்லால் நேரு", "சி. ராஜகோபாலாச்சாரி"],
+        a: 1,
+        exp: "Madan Mohan Malaviya signed the Poona Pact on Mahatma Gandhi's behalf, increasing reserved seats from 71 to 147."
+    },
+    // 38 (a: 2)
+    {
+        qE: "Which two parties formed a coalition government in Bengal following the 1937 provincial elections?",
+        qT: "1937 மாகாணத் தேர்தல்களுக்குப் பிறகு வங்காளத்தில் கூட்டணி ஆட்சி அமைத்த இரண்டு கட்சிகள் எவை?",
+        oE: ["Congress and Unionist Party", "Muslim League and United Party", "Krishak Praja Party and Muslim League", "Congress and Hindu Mahasabha"],
+        oT: ["காங்கிரஸ் மற்றும் யூனியனிஸ்ட் கட்சி", "முஸ்லிம் லீக் மற்றும் யுனைடெட் கட்சி", "கிருஷக் பிரஜா கட்சி மற்றும் முஸ்லிம் லீக்", "காங்கிரஸ் மற்றும் இந்து மகாசபை"],
+        a: 2,
+        exp: "In Bengal, a coalition of the Krishak Praja Party and the Muslim League formed the government."
+    },
+    // 39 (a: 0)
+    {
+        qE: "Who was appointed Chairman of the National Planning Committee established during the 1938 Haripura Session of the INC?",
+        qT: "1938 ஹரிபுரா காங்கிரஸ் மாநாட்டின் போது நிறுவப்பட்ட தேசிய திட்டக் குழுவின் தலைவராக நியமிக்கப்பட்டவர் யார்?",
+        oE: ["Jawaharlal Nehru", "Subhash Chandra Bose", "Pattabhi Sitaramayya", "Sardar Vallabhbhai Patel"],
+        oT: ["ஜவஹர்லால் நேரு", "சுபாஷ் சந்திர போஸ்", "பட்டாபி சீதாராமையா", "சர்தார் வல்லபாய் படேல்"],
+        a: 0,
+        exp: "At the 1938 Haripura Session presided over by S. C. Bose, the National Planning Committee was set up with Jawaharlal Nehru as Chairman."
+    },
+    // 40 (a: 3)
+    {
+        qE: "Which political faction did Subhash Chandra Bose form in 1939 after resigning from the Congress Presidency following the Tripuri Session?",
+        qT: "திரிபுரி மாநாட்டிற்குப் பிறகு 1939-இல் காங்கிரஸ் தலைவர் பதவியை ராஜினாமா செய்த சுபாஷ் சந்திர போஸ் உருவாக்கிய கட்சி எது?",
+        oE: ["Revolutionary Socialist Party", "Swaraj Party", "Azad Hind Dal", "All India Forward Bloc"],
+        oT: ["புரட்சிகர சோசலிஸ்ட் கட்சி", "சுயராஜ் கட்சி", "ஆசாத் ஹிந்த் தளம்", "அகில இந்திய ஃபார்வர்டு பிளாக்"],
+        a: 3,
+        exp: "After resigning following the 1939 Tripuri Session, S. C. Bose formed the All India Forward Bloc."
+    },
+
+    // ================= 20 QUIT INDIA & INDEPENDENCE STANDARD MCQS (Q41 - Q60) =================
+    // Block 11 (2, 0, 1, 3)
+    // 41 (a: 2)
+    {
+        qE: "On which date did the Muslim League observe the 'Day of Deliverance' (Youm-e-Najat) celebrating the resignation of Congress provincial ministries?",
+        qT: "காங்கிரஸ் மாகாண அமைச்சரவைகளின் ராஜினாமாவைக் கொண்டாடும் வகையில் முஸ்லிம் லீக் எந்தத் தேதியை 'விடுதலை நாளாக' அனுசரித்தது?",
+        oE: ["16 August 1939", "23 March 1940", "22 December 1939", "8 August 1940"],
+        oT: ["ஆகஸ்ட் 16, 1939", "மார்ச் 23, 1940", "டிசம்பர் 22, 1939", "ஆகஸ்ட் 8, 1940"],
+        a: 2,
+        exp: "The Muslim League observed 22 December 1939 as the 'Day of Deliverance' (Youm-e-Najat)."
+    },
+    // 42 (a: 0)
+    {
+        qE: "Who rejected the British August Offer of 1940 by calling it 'dead as a doornail'?",
+        qT: "1940 பிரிட்டிஷ் ஆகஸ்ட் நன்கொடையை 'முற்றிலும் உயிரற்றது' எனக் கூறி நிராகரித்தவர் யார்?",
+        oE: ["Jawaharlal Nehru", "Mahatma Gandhi", "Subhash Chandra Bose", "Sardar Vallabhbhai Patel"],
+        oT: ["ஜவஹர்லால் நேரு", "மகாத்மா காந்தி", "சுபாஷ் சந்திர போஸ்", "சர்தார் வல்லபாய் படேல்"],
+        a: 0,
+        exp: "Jawaharlal Nehru completely rejected the August Offer of 1940, calling it 'dead as a doornail'."
+    },
+    // 43 (a: 1)
+    {
+        qE: "Who was the first Satyagrahi chosen by Mahatma Gandhi for the Individual Satyagraha of 1940?",
+        qT: "1940 தனிநபர் சத்தியாகிரகத்திற்காக மகாத்மா காந்தியால் தேர்ந்தெடுக்கப்பட்ட முதல் சத்தியாகிரகி யார்?",
+        oE: ["Jawaharlal Nehru", "Vinoba Bhave", "Brahma Datt", "Sardar Vallabhbhai Patel"],
+        oT: ["ஜவஹர்லால் நேரு", "வினோபா பாவே", "பிரம்ம தத்", "சர்தார் வல்லபாய் படேல்"],
+        a: 1,
+        exp: "The first three Individual Satyagrahis were Vinoba Bhave (1st), Jawaharlal Nehru (2nd), and Brahma Datt (3rd)."
+    },
+    // 44 (a: 3)
+    {
+        qE: "Who presided over the Congress Working Committee and hoisted the Tricolour at Gowalia Tank Maidan in Mumbai on August 8, 1942?",
+        qT: "1942 ஆகஸ்ட் 8 அன்று மும்பை கோவாலியா டேங்க் மைதானத்தில் மூவர்ணக் கொடியை ஏற்றியவர் யார்?",
+        oE: ["Usha Mehta", "Sarojini Naidu", "Kamaladevi Chattopadhyay", "Aruna Asaf Ali"],
+        oT: ["உஷா மேத்தா", "சரோஜினி நாயுடு", "கமலாதேவி சட்டோபாத்யாய", "அருணா ஆசப் அலி"],
+        a: 3,
+        exp: "Aruna Asaf Ali hoisted the Tricolour at Gowalia Tank Maidan in Mumbai on August 8, 1942."
+    },
+
+    // Block 12 (3, 0, 2, 1)
+    // 45 (a: 3)
+    {
+        qE: "Who operated an underground radio station in Mumbai during the Quit India Movement of 1942?",
+        qT: "1942 வெள்ளையனே வெளியேறு இயக்கத்தின் போது மும்பையில் ரகசிய வானொலி நிலையத்தைத் தொடங்கி நடத்தியவர் யார்?",
+        oE: ["Aruna Asaf Ali", "Sarojini Naidu", "Kanaklata Barua", "Usha Mehta"],
+        oT: ["அருணா ஆசப் அலி", "சரோஜினி நாயுடு", "கனகலதா பருவா", "உஷா மேத்தா"],
+        a: 3,
+        exp: "Usha Mehta started an underground radio in Mumbai during the Quit India Movement."
+    },
+    // 46 (a: 0)
+    {
+        qE: "What was the name of the parallel government established in Satara by Y. B. Chavan and Nana Patil during the Quit India Movement?",
+        qT: "வெள்ளையனே வெளியேறு இயக்கத்தின் போது சதாராவில் ஒய். பி. சவான் மற்றும் நானா பாட்டீல் நிறுவிய இணை அரசாங்கத்தின் பெயர் என்ன?",
+        oE: ["Prati Sarkar", "Jatiya Sarkar", "Swaraj Sarkar", "Azad Sarkar"],
+        oT: ["பிரதி சர்க்கார்", "ஜாதிய சர்க்கார்", "சுயராஜ் சர்க்கார்", "ஆசாத் சர்க்கார்"],
+        a: 0,
+        exp: "Parallel governments during Quit India were formed in Ballia (Chittu Pandey), Tamluk (Jatiya Sarkar), and Satara (Prati Sarkar)."
+    },
+    // 47 (a: 2)
+    {
+        qE: "Who was the only martyr hanged during the Quit India Movement phase?",
+        qT: "வெள்ளையனே வெளியேறு இயக்கக் காலகட்டத்தில் தூக்கிலிடப்பட்ட ஒரே தியாகி யார்?",
+        oE: ["Kanaklata Barua", "Chittu Pandey", "Kushal Konwar", "Bhagat Singh"],
+        oT: ["கனகலதா பருவா", "சித்து பாண்டே", "குஷால் கொன்வார்", "பகத் சிங்"],
+        a: 2,
+        exp: "Kushal Konwar was the only martyr hanged during the Quit India Movement phase."
+    },
+    // 48 (a: 1)
+    {
+        qE: "Who coined the word 'Pakistan' in 1933?",
+        qT: "1933-ஆம் ஆண்டு 'பாகிஸ்தான்' என்ற சொல்லை உருவாக்கியவர் யார்?",
+        oE: ["Muhammad Ali Jinnah", "Rahmat Ali", "Liaquat Ali Khan", "Muhammad Iqbal"],
+        oT: ["முகமது அலி ஜின்னா", "ரஹ்மத் அலி", "லியாகத் அலி கான்", "முகமது இக்பால்"],
+        a: 1,
+        exp: "The word 'Pakistan' was coined by Rahmat Ali in 1933."
+    },
+
+    // Block 13 (0, 1, 3, 2)
+    // 49 (a: 0)
+    {
+        qE: "Between which two leaders was the failed Desai-Liaquat Pact negotiated in 1945?",
+        qT: "1945-இல் தோல்வியடைந்த தேசாய்-லியாகத் ஒப்பந்தம் எந்த இரு தலைவர்களுக்கு இடையே பேச்சுவார்த்தை நடத்தப்பட்டது?",
+        oE: ["Bhulabhai Desai and Liaquat Ali Khan", "Mahadev Desai and Liaquat Ali Khan", "Morarji Desai and Muhammad Ali Jinnah", "C. Rajagopalachari and Liaquat Ali Khan"],
+        oT: ["புலாபாய் தேசாய் மற்றும் லியாகத் அலி கான்", "மகாதேவ் தேசாய் மற்றும் லியாகத் அலி கான்", "மொரார்ஜி தேசாய் மற்றும் முகமது அலி ஜின்னா", "சி. ராஜகோபாலாச்சாரி மற்றும் லியாகத் அலி கான்"],
+        a: 0,
+        exp: "The Desai-Liaquat Pact (1945) was a failed agreement between Bhulabhai Desai (Congress) and Liaquat Ali Khan (Muslim League)."
+    },
+    // 50 (a: 1)
+    {
+        qE: "At which conference was Viceroy Lord Archibald Wavell's 1945 plan discussed before ending in failure?",
+        qT: "வைஸ்ராய் ஆர்ச்சிபால்ட் வேவல் பிரபுவின் 1945 திட்டம் தோல்வியடைவதற்கு முன்பு எந்த மாநாட்டில் விவாதிக்கப்பட்டது?",
+        oE: ["Lahore Conference", "Shimla Conference", "Poona Conference", "Calcutta Conference"],
+        oT: ["லாகூர் மாநாடு", "சிம்லா மாநாடு", "பூனா மாநாடு", "கல்கத்தா மாநாடு"],
+        a: 1,
+        exp: "The Wavell Plan of 1945 was discussed at the Shimla Conference."
+    },
+    // 51 (a: 3)
+    {
+        qE: "Under which pseudonym did Subhash Chandra Bose meet Adolf Hitler in Germany in 1942?",
+        qT: "1942-இல் ஜெர்மனியில் அடால்ஃப் ஹிட்லரைச் சந்தித்தபோது சுபாஷ் சந்திர போஸ் பயன்படுத்திய புனைப்பெயர் என்ன?",
+        oE: ["Ziauddin", "Prabhat", "Ram Mohammed Singh Azad", "Orlando Mazzotta"],
+        oT: ["ஜியாவுதீன்", "பிரபாத்", "ராம் முகமது சிங் ஆசாத்", "ஆர்லாண்டோ மசோட்டா"],
+        a: 3,
+        exp: "Subhash Chandra Bose met Hitler in Germany in 1942 using the pseudonym 'Orlando Mazzotta'."
+    },
+    // 52 (a: 2)
+    {
+        qE: "Who commanded the Rani of Jhansi Regiment formed by Subhash Chandra Bose in the Indian National Army?",
+        qT: "இந்திய தேசிய ராணுவத்தில் சுபாஷ் சந்திர போஸால் உருவாக்கப்பட்ட ராணி ஜான்சி படைப்பிரிவிற்குத் தலைமை தாங்கியவர் யார்?",
+        oE: ["Aruna Asaf Ali", "Usha Mehta", "Captain Lakshmi Swaminathan", "Sarojini Naidu"],
+        oT: ["அருணா ஆசப் அலி", "உஷா மேத்தா", "கேப்டன் லட்சுமி சுவாமிநாதன்", "சரோஜினி நாயுடு"],
+        a: 2,
+        exp: "Captain Lakshmi Swaminathan led the Rani of Jhansi Regiment."
+    },
+
+    // Block 14 (1, 3, 2, 0)
+    // 53 (a: 1)
+    {
+        qE: "Who originally founded the Indian National Army (INA) in Singapore in 1942 with Indian prisoners of war?",
+        qT: "1942-இல் சிங்கப்பூரில் இந்தியப் போர்க்கைதிகளைக் கொண்டு இந்திய தேசிய ராணுவத்தை (INA) முதலில் நிறுவியவர் யார்?",
+        oE: ["Rash Behari Bose", "Mohan Singh", "Subhash Chandra Bose", "Shaukat Ali Malik"],
+        oT: ["ராஷ் பிஹாரி போஸ்", "மோகன் சிங்", "சுபாஷ் சந்திர போஸ்", "சௌகத் அலி மாலிக்"],
+        a: 1,
+        exp: "The INA was founded in 1942 by Mohan Singh in Singapore, later handed over to Rash Behari Bose, and then reorganized by S. C. Bose in 1943."
+    },
+    // 54 (a: 3)
+    {
+        qE: "At which place in Manipur did Colonel Shaukat Ali Malik of the Azad Hind Fauj hoist India's Tricolour flag on 14 April 1944?",
+        qT: "1944 ஏப்ரல் 14 அன்று ஆசாத் ஹிந்த் படையின் கர்னல் சௌகத் அலி மாலிக் மணிப்பூரின் எந்த இடத்தில் இந்திய மூவர்ணக் கொடியை ஏற்றினார்?",
+        oE: ["Imphal", "Kohima", "Ukhrul", "Moirang"],
+        oT: ["இம்பால்", "கோஹிமா", "உக்ருல்", "மொய்ராங்"],
+        a: 3,
+        exp: "Colonel Shaukat Ali Malik hoisted India's Tricolour flag on Indian soil for the first time at Moirang, Manipur on 14 April 1944."
+    },
+    // 55 (a: 2)
+    {
+        qE: "At which shore establishment in Mumbai did the Royal Indian Navy Mutiny begin on 18 February 1946?",
+        qT: "1946 பிப்ரவரி 18 அன்று மும்பையில் உள்ள எந்தக் கடற்படைத் தளத்தில் ராயல் இந்தியன் கடற்படைக் கலகம் தொடங்கியது?",
+        oE: ["HMIS Vikrant", "HMIS Angre", "HMIS Talwar", "HMIS Shivaji"],
+        oT: ["எச்எம்ஐஎஸ் விக்ராந்த்", "எச்எம்ஐஎஸ் ஆங்ரே", "எச்எம்ஐஎஸ் தல்வார்", "எச்எம்ஐஎஸ் சிவாஜி"],
+        a: 2,
+        exp: "The Royal Indian Navy Mutiny began on 18 February 1946 at HMIS Talwar in Mumbai."
+    },
+    // 56 (a: 0)
+    {
+        qE: "Who served as the Chairman of the three-member Cabinet Mission sent to India by Clement Attlee in March 1946?",
+        qT: "1946 மார்ச்சில் கிளெமென்ட் அட்லியால் இந்தியாவிற்கு அனுப்பப்பட்ட மூன்று பேர் கொண்ட அமைச்சரவைத் தூதுக்குழுவின் தலைவராக இருந்தவர் யார்?",
+        oE: ["Lord Pethick-Lawrence", "Sir Stafford Cripps", "A. V. Alexander", "Lord Archibald Wavell"],
+        oT: ["பெதிக்-லாரன்ஸ் பிரபு", "சர் ஸ்டாஃபோர்ட் கிரிப்ஸ்", "ஏ. வி. அலெக்சாண்டர்", "ஆர்ச்சிபால்ட் வேவல் பிரபு"],
+        a: 0,
+        exp: "Lord Pethick-Lawrence chaired the Cabinet Mission, alongside Sir Stafford Cripps and A. V. Alexander."
+    },
+
+    // Block 15 (2, 1, 0, 3)
+    // 57 (a: 2)
+    {
+        qE: "Under the Cabinet Mission Plan of 1946, which two provinces were placed in Group C?",
+        qT: "1946 அமைச்சரவைத் தூதுக்குழுத் திட்டத்தின் கீழ் எந்த இரு மாகாணங்கள் குழு C-இல் வைக்கப்பட்டன?",
+        oE: ["Madras and Bombay", "Punjab and Sindh", "Bengal and Assam", "Bihar and Odisha"],
+        oT: ["மெட்ராஸ் மற்றும் பம்பாய்", "பஞ்சாப் மற்றும் சிந்து", "வங்காளம் மற்றும் அசாம்", "பீகார் மற்றும் ஒடிசா"],
+        a: 2,
+        exp: "Under the Cabinet Mission Plan, Group C consisted of Bengal and Assam."
+    },
+    // 58 (a: 1)
+    {
+        qE: "Who commanded the five-day Hyderabad Police Operation ('Operation Polo') in September 1948?",
+        qT: "1948 செப்டம்பரில் ஐந்து நாட்கள் நடைபெற்ற ஹைதராபாத் காவல் நடவடிக்கைக்கு ('ஆபரேஷன் போலோ') தலைமை தாங்கியவர் யார்?",
+        oE: ["General K. M. Cariappa", "Major General J. N. Chaudhuri", "Lord Mountbatten", "Major General Rajendrasinhji"],
+        oT: ["ஜெனரல் கே. எம். கரியப்பா", "மேஜர் ஜெனரல் ஜே. என். சௌத்ரி", "மவுண்ட்பேட்டன் பிரபு", "மேஜர் ஜெனரல் ராஜேந்திரசிங்ஜி"],
+        a: 1,
+        exp: "Operation Polo (13–17 September 1948) was led by Major General J. N. Chaudhuri, resulting in the surrender of Nizam Mir Osman Ali Khan."
+    },
+    // 59 (a: 0)
+    {
+        qE: "On which date did Maharaja Hari Singh sign the 'Instrument of Accession' making Jammu and Kashmir a part of India?",
+        qT: "மகாராஜா ஹரி சிங் எந்தத் தேதியில் 'இணைப்பு ஒப்பந்தத்தில்' கையெழுத்திட்டு ஜம்மு மற்றும் காஷ்மீரை இந்தியாவின் ஒரு பகுதியாக இணைத்தார்?",
+        oE: ["26 October 1947", "15 August 1947", "3 June 1947", "17 September 1948"],
+        oT: ["அக்டோபர் 26, 1947", "ஆகஸ்ட் 15, 1947", "ஜூன் 3, 1947", "செப்டம்பர் 17, 1948"],
+        a: 0,
+        exp: "Maharaja Hari Singh signed the Instrument of Accession on 26 October 1947."
+    },
+    // 60 (a: 3)
+    {
+        qE: "In which jail were Nathuram Godse and Narayan Apte hanged on 15 November 1949?",
+        qT: "1949 நவம்பர் 15 அன்று நாதுராம் கோட்சே மற்றும் நாராயண் ஆப்தே ஆகியோர் எந்தச் சிறையில் தூக்கிலிடப்பட்டனர்?",
+        oE: ["Yerwada Jail", "Tihar Jail", "Lahore Jail", "Ambala Jail"],
+        oT: ["எரவாடா சிறை", "திகார் சிறை", "லாகூர் சிறை", "அம்பாலா சிறை"],
+        a: 3,
+        exp: "Tried at the Red Fort, Nathuram Godse and Narayan Apte were hanged in Ambala Jail on 15 November 1949."
+    },
+
+    // ================= 20 HIMALAYAS STANDARD MCQS (Q61 - Q80) =================
+    // Block 16 (3, 2, 1, 0)
+    // 61 (a: 3)
+    {
+        qE: "Which is the world's longest mountain range, located in South America and classified as a young fold mountain?",
+        qT: "தென் அமெரிக்காவில் அமைந்துள்ள உலகின் மிக நீளமான இளம் மடிப்பு மலைத்தொடர் எது?",
+        oE: ["Rockies", "Alps", "Atlas", "Andes"],
+        oT: ["ராக்கீஸ்", "ஆல்ப்ஸ்", "அட்லஸ்", "ஆண்டிஸ்"],
+        a: 3,
+        exp: "The Andes in South America is the world's longest mountain range and is a young fold mountain."
+    },
+    // 62 (a: 2)
+    {
+        qE: "Which volcanic mountain is known as the 'Lighthouse of the Mediterranean'?",
+        qT: "'மத்தியதரைக் கடலின் கலங்கரை விளக்கம்' என்று அழைக்கப்படும் எரிமலை எது?",
+        oE: ["Mt. Cotopaxi", "Ojos del Salado", "Mt. Stromboli", "Fujiyama"],
+        oT: ["கோடோபாக்சி எரிமலை", "ஓஜோஸ் டெல் சலாடோ", "ஸ்ட்ராம்போலி எரிமலை", "ஃபுஜியாமா"],
+        a: 2,
+        exp: "Mt. Stromboli is known as the 'Lighthouse of the Mediterranean'."
+    },
+    // 63 (a: 1)
+    {
+        qE: "Which ancient sea closed due to the collision of the Indo-Australian and Eurasian plates to form the Himalayas?",
+        qT: "இந்தோ-ஆஸ்திரேலிய மற்றும் யூரேசியத் தட்டுகளின் மோதலால் மூடப்பட்டு இமயமலை உருவாகக் காரணமான பழமையான கடல் எது?",
+        oE: ["Panthalassa Sea", "Tethys Sea", "Aral Sea", "Sargasso Sea"],
+        oT: ["பாந்தலசா கடல்", "டெத்திஸ் கடல்", "ஏரல் கடல்", "சர்காசோ கடல்"],
+        a: 1,
+        exp: "The collision closed the ancient Tethys Sea and uplifted its seabed sediments to form the Himalayas."
+    },
+    // 64 (a: 0)
+    {
+        qE: "Which tributary of the Indus River flows between the Karakoram Range and the Ladakh Range?",
+        qT: "காரகோரம் மலைத்தொடருக்கும் லடாக் மலைத்தொடருக்கும் இடையே பாயும் சிந்துவின் துணை ஆறு எது?",
+        oE: ["Shyok", "Jhelum", "Chenab", "Sutlej"],
+        oT: ["ஷியோக்", "ஜீலம்", "செனாப்", "சட்லஜ்"],
+        a: 0,
+        exp: "The Shyok River flows between the Karakoram and Ladakh ranges."
+    },
+
+    // Block 17 (0, 2, 3, 1)
+    // 65 (a: 0)
+    {
+        qE: "Which is the longest non-polar glacier in the world, located in Tajikistan?",
+        qT: "தஜிகிஸ்தானில் அமைந்துள்ள உலகின் மிக நீளமான துருவமற்ற பனியாறு எது?",
+        oE: ["Fedchenko Glacier", "Siachen Glacier", "Lambert Glacier", "Baltoro Glacier"],
+        oT: ["ஃபெட்சென்கோ பனியாறு", "சியாச்சின் பனியாறு", "லாம்பர்ட் பனியாறு", "பால்டோரோ பனியாறு"],
+        a: 0,
+        exp: "Fedchenko Glacier in Tajikistan is the longest non-polar glacier in the world (Siachen is 2nd longest)."
+    },
+    // 66 (a: 2)
+    {
+        qE: "In which year was 'Operation Meghdoot' launched at the Siachen Glacier?",
+        qT: "சியாச்சின் பனியாற்றில் 'ஆபரேஷன் மேக்தூத்' எந்த ஆண்டில் தொடங்கப்பட்டது?",
+        oE: ["1971", "1999", "1984", "1962"],
+        oT: ["1971", "1999", "1984", "1962"],
+        a: 2,
+        exp: "Operation Meghdoot was launched in 1984 at the Siachen Glacier."
+    },
+    // 67 (a: 3)
+    {
+        qE: "Which peak forms the easternmost point of the Greater Himalayas and shows syntaxial bending?",
+        qT: "பெரிய இமயமலையின் கிழக்குக் கோடியாக அமைந்து கூர்மையான வளைவைக் காட்டும் சிகரம் எது?",
+        oE: ["Nanga Parbat", "Kanchenjunga", "Nanda Devi", "Namcha Barwa"],
+        oT: ["நங்க பர்வதம்", "கஞ்சன்ஜங்கா", "நந்தா தேவி", "நம்சா பர்வா"],
+        a: 3,
+        exp: "Namcha Barwa is the easternmost point of the Greater Himalayas, while Nanga Parbat is the westernmost point."
+    },
+    // 68 (a: 1)
+    {
+        qE: "By what local name is Mount Everest known in Nepal?",
+        qT: "எவரெஸ்ட் சிகரம் நேபாளத்தில் எந்த உள்ளூர்ப் பெயரில் அழைக்கப்படுகிறது?",
+        oE: ["Chomolungma", "Sagarmatha", "Dhaulagiri", "Himadri"],
+        oT: ["சோமோலுங்மா", "சாகர்மாதா", "தௌலகிரி", "இமாத்ரி"],
+        a: 1,
+        exp: "Mount Everest (8,848 m) is called Sagarmatha in Nepal and Chomolungma in Tibet."
+    },
+
+    // Block 18 (1, 0, 2, 3)
+    // 69 (a: 1)
+    {
+        qE: "Which Himalayan peak in Nepal (8,167 m) is also known as 'White Mountain'?",
+        qT: "நேபாளத்தில் அமைந்துள்ள 'வெள்ளை மலை' என்று அழைக்கப்படும் 8,167 மீ உயரமுள்ள இமயமலைச் சிகரம் எது?",
+        oE: ["Annapurna", "Dhaulagiri", "Makalu", "Lhotse"],
+        oT: ["அன்னபூர்ணா", "தௌலகிரி", "மக்காலு", "லோட்சே"],
+        a: 1,
+        exp: "Dhaulagiri (8,167 m) in Nepal is also known as White Mountain."
+    },
+    // 70 (a: 0)
+    {
+        qE: "By what name is the portion of the Shivalik (Outer Himalayas) lying in Nepal called?",
+        qT: "நேபாளப் பகுதியில் அமைந்துள்ள சிவாலிக் (வெளி இமயமலை) தொடர் எவ்வாறு அழைக்கப்படுகிறது?",
+        oE: ["Churia Range", "Mahabharat Range", "Nagtibba Range", "Dhauladhar Range"],
+        oT: ["சுரியா மலைத்தொடர்", "மகாபாரத் மலைத்தொடர்", "நாக்திப்பா மலைத்தொடர்", "தௌலதார் மலைத்தொடர்"],
+        a: 0,
+        exp: "The portion of the Shivaliks in Nepal is called the Churia Range."
+    },
+    // 71 (a: 2)
+    {
+        qE: "Between which two rivers do the Kumaon Himalayas extend?",
+        qT: "குமாவோன் இமயமலை எந்த இரு ஆறுகளுக்கு இடையே பரவியுள்ளது?",
+        oE: ["Indus and Sutlej", "Kali and Teesta", "Sutlej and Kali", "Teesta and Dihang"],
+        oT: ["சிந்து மற்றும் சட்லஜ்", "காளி மற்றும் டீஸ்டா", "சட்லஜ் மற்றும் காளி", "டீஸ்டா மற்றும் திஹாங்"],
+        a: 2,
+        exp: "Kumaon Himalayas lie between the Sutlej and Kali rivers."
+    },
+    // 72 (a: 3)
+    {
+        qE: "Which local variety of saffron is grown in the Karewa formations of the Kashmir Valley?",
+        qT: "காஷ்மீர் பள்ளத்தாக்கின் கரேவா படிவுகளில் பயிரிடப்படும் உள்ளூர் குங்குமப்பூ வகை எது?",
+        oE: ["Duar", "Bugyal", "Jhum", "Zafran"],
+        oT: ["துவார்", "புக்யால்", "ஜூம்", "ஜாஃப்ரான்"],
+        a: 3,
+        exp: "Karewa formations (glacial and lacustrine deposits) in Kashmir are used to grow Zafran."
+    },
+
+    // Block 19 (3, 1, 0, 2)
+    // 73 (a: 3)
+    {
+        qE: "Which nomadic tribe of the Himachal and Uttarakhand Himalayas migrates to high-altitude summer grasslands called 'Bugyals'?",
+        qT: "இமாச்சல் மற்றும் உத்தரகாண்ட் இமயமலையில் 'புக்யால்கள்' எனப்படும் கோடைக்காலப் புல்வெளிகளுக்கு இடம்பெயரும் பழங்குடியினர் யார்?",
+        oE: ["Lepcha", "Monpa", "Mishmi", "Bhotia"],
+        oT: ["லெப்சா", "மோன்பா", "மிஷ்மி", "போட்டியா"],
+        a: 3,
+        exp: "The Bhotia tribe migrates to the 'Bugyals' (summer grasslands) in the summer."
+    },
+    // 74 (a: 1)
+    {
+        qE: "Which state in the Purvanchal region is also known as the 'Molasses Basin'?",
+        qT: "பூர்வாஞ்சல் பகுதியில் 'மொலாசஸ் படுகை' என்று அழைக்கப்படும் மாநிலம் எது?",
+        oE: ["Manipur", "Mizoram", "Nagaland", "Tripura"],
+        oT: ["மணிப்பூர்", "மிசோரம்", "நாகாலாந்து", "திரிபுரா"],
+        a: 1,
+        exp: "Mizoram is also known as the 'Molasses Basin'."
+    },
+    // 75 (a: 0)
+    {
+        qE: "Through which pass connecting Himachal Pradesh to Tibet does the Sutlej River enter India?",
+        qT: "இமாச்சலப் பிரதேசத்தை திபெத்துடன் இணைக்கும் எந்தக் கணவாய் வழியாக சட்லஜ் நதி இந்தியாவிற்குள் நுழைகிறது?",
+        oE: ["Shipki La Pass", "Rohtang Pass", "Bara-Lacha La Pass", "Yangyap Pass"],
+        oT: ["ஷிப்கி லா கணவாய்", "ரோதாங் கணவாய்", "பாரா-லாச்சா லா கணவாய்", "யாங்யாப் கணவாய்"],
+        a: 0,
+        exp: "The Sutlej River enters India through Shipki La Pass in Himachal Pradesh."
+    },
+    // 76 (a: 2)
+    {
+        qE: "Through which pass in Arunachal Pradesh does the Brahmaputra River enter India?",
+        qT: "அருணாச்சலப் பிரதேசத்தில் உள்ள எந்தக் கணவாய் வழியாக பிரம்மபுத்திரா ஆறு இந்தியாவிற்குள் நுழைகிறது?",
+        oE: ["Bom Di La Pass", "Diphu Pass", "Yangyap Pass", "Bum La Pass"],
+        oT: ["போம் டி லா கணவாய்", "திபு கணவாய்", "யாங்யாப் கணவாய்", "பம் லா கணவாய்"],
+        a: 2,
+        exp: "The Brahmaputra River enters India through Yangyap Pass."
+    },
+
+    // Block 20 (2, 3, 1, 0)
+    // 77 (a: 2)
+    {
+        qE: "Which pass in Uttarakhand acts as a tri-junction between Uttarakhand, Tibet, and Nepal?",
+        qT: "உத்தரகாண்ட், திபெத் மற்றும் நேபாளத்திற்கு இடையே முச்சந்தியாகச் செயல்படும் உத்தரகாண்ட் கணவாய் எது?",
+        oE: ["Mana Pass", "Niti Pass", "Lipu Lekh Pass", "Muling La Pass"],
+        oT: ["மானா கணவாய்", "நிதி கணவாய்", "லிபுலேக் கணவாய்", "முலிங் லா கணவாய்"],
+        a: 2,
+        exp: "Lipu Lekh Pass acts as a tri-junction between Uttarakhand, Tibet, and Nepal."
+    },
+    // 78 (a: 3)
+    {
+        qE: "Which is the highest peak of Nagaland?",
+        qT: "நாகாலாந்தின் மிக உயர்ந்த சிகரம் எது?",
+        oE: ["Phawngpui", "Mt. Iso", "Kangto", "Saramati"],
+        oT: ["பாங்புய்", "ஐசோ சிகரம்", "காங்டோ", "சரமதி"],
+        a: 3,
+        exp: "Saramati is the highest peak of Nagaland."
+    },
+    // 79 (a: 1)
+    {
+        qE: "Which is the highest peak of Mizoram, also known as Blue Mountain?",
+        qT: "'நீல மலை' என்றும் அழைக்கப்படும் மிசோரமின் மிக உயர்ந்த சிகரம் எது?",
+        oE: ["Saramati", "Phawngpui", "Mt. Iso", "Thaidawr Tlang"],
+        oT: ["சரமதி", "பாங்புய்", "ஐசோ சிகரம்", "தைதார் த்லாங்"],
+        a: 1,
+        exp: "Phawngpui (Blue Mountain) is the highest peak of Mizoram."
+    },
+    // 80 (a: 0)
+    {
+        qE: "Which is the highest peak of Manipur?",
+        qT: "மணிப்பூரின் மிக உயர்ந்த சிகரம் எது?",
+        oE: ["Mt. Iso", "Kangto", "Gorichen Peak", "Mt. Jhopuno"],
+        oT: ["ஐசோ சிகரம்", "காங்டோ", "கோரிசென் சிகரம்", "ஜோபுனோ சிகரம்"],
+        a: 0,
+        exp: "Mt. Iso is the highest peak of Manipur."
+    },
+
+    // ================= 20 STATEMENT-BASED QUESTIONS (Q81 - Q100) =================
+    // Block 21 (0, 1, 2, 3) - MUGHAL EMPIRE (4)
+    // 81 (a: 0 - Only 1)
+    {
+        qE: "Consider the following statements:\n1. In Akbar's Mansabdari system, 'Zat' represented personal rank and 'Sawar' represented the number of cavalrymen.\n2. Akbar's Mansabdari posts were strictly hereditary.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. அக்பரின் மன்சப்தாரி முறையில் 'ஜாத்' தனிப்பட்ட பதவியையும், 'சவார்' குதிரைப்படை வீரர்களின் எண்ணிக்கையையும் குறித்தது.\n2. அக்பரின் மன்சப்தாரி பதவிகள் கண்டிப்பாகப் பரம்பரை உரிமை கொண்டவையாக இருந்தன.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because the Mansabdari system was not hereditary."
+    },
+    // 82 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. Humayun took refuge in the Ottoman Empire after his defeat in the Battle of Kannauj in 1540 AD.\n2. Bernier, Tavernier, Peter Mundy, and Niccolao Manucci were foreign travelers associated with Shah Jahan's reign.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. கி.பி. 1540 கன்னோசிப் போரில் தோல்வியடைந்த பிறகு ஹுமாயூன் ஒட்டோமான் பேரரசில் தஞ்சம் புகுந்தார்.\n2. பெர்னியர், டாவர்னியர், பீட்டர் முண்டி மற்றும் நிக்கோலாவோ மனுச்சி ஆகியோர் ஷாஜகானின் ஆட்சிக்காலத்துடன் தொடர்புடைய வெளிநாட்டுப் பயணிகள் ஆவர்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect because Humayun took refuge in the Safavid Dynasty (Iran). Statement 2 is correct."
+    },
+    // 83 (a: 2 - Both 1 and 2)
+    {
+        qE: "Consider the following statements:\n1. Babur conquered Bajaur and Bhera in 1519, marking his first use of gunpowder in this region.\n2. Sher Shah Suri introduced Patta (title deed) and Qabuliyat (agreement deed) for peasants.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. பாபர் 1519-இல் பஜௌர் மற்றும் பேராவைக் கைப்பற்றியபோது இப்பகுதியில் முதன்முதலில் வெடிமருந்தைப் பயன்படுத்தினார்.\n2. ஷெர் ஷா சூரி விவசாயிகளுக்காக பட்டா மற்றும் கபூலியத் ஆகிய ஆவணங்களை அறிமுகப்படுத்தினார்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+    // 84 (a: 3 - Neither 1 nor 2)
+    {
+        qE: "Consider the following statements:\n1. Jahangir wrote his autobiography 'Tuzuk-i-Jahangiri' in Turkish.\n2. Akbar was buried in Shahdara, Lahore after his death in 1605 AD.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. ஜஹாங்கீர் தனது சுயசரிதையான 'துசுக்-இ-ஜஹாங்கிரி' நூலை துருக்கிய மொழியில் எழுதினார்.\n2. கி.பி. 1605-இல் மறைந்த பிறகு அக்பர் லாகூரின் ஷாஹ்தாராவில் அடக்கம் செய்யப்பட்டார்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect. Tuzuk-i-Jahangiri was written in Persian, and Akbar was buried in Sikandra, Agra (Jahangir's tomb is in Shahdara, Lahore)."
+    },
+
+    // Block 22 (2, 0, 3, 1) - MUGHAL (1) + CDM (3)
+    // 85 (a: 2 - Both 1 and 2) - Mughal
+    {
+        qE: "Consider the following statements:\n1. Shah Jahan was imprisoned by Aurangzeb in the Musamman Burj (Jasmine Tower) of Agra Fort until his death in 1666 AD.\n2. Sir Thomas Roe visited Emperor Jahangir's court in 1615 AD as the Ambassador of King James I.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. கி.பி. 1666-இல் மறையும் வரை ஷாஜகான் ஆக்ரா கோட்டையின் முசம்மன் புர்ஜ் கோபுரத்தில் ஔரங்கசீப்பால் சிறைவைக்கப்பட்டிருந்தார்.\n2. கி.பி. 1615-இல் மன்னர் முதலாம் ஜேம்ஸின் தூதராக சர் தாமஸ் ரோ பேரரசர் ஜஹாங்கீரின் அவைக்கு வருகை தந்தார்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+    // 86 (a: 0 - Only 1) - CDM
+    {
+        qE: "Consider the following statements:\n1. Mahatma Gandhi founded the Harijan Sevak Sangh in 1932.\n2. In the 1937 provincial elections, the Indian National Congress formed the government in Punjab.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. மகாத்மா காந்தி 1932-இல் ஹரிஜன் சேவக் சங்கத்தை நிறுவினார்.\n2. 1937 மாகாணத் தேர்தல்களில் இந்திய தேசிய காங்கிரஸ் பஞ்சாபில் ஆட்சி அமைத்தது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because the Unionist Party won and formed the government in Punjab."
+    },
+    // 87 (a: 3 - Neither 1 nor 2) - CDM
+    {
+        qE: "Consider the following statements:\n1. The Indian National Congress participated in both the First and Third Round Table Conferences in London.\n2. Mahatma Gandhi attended all three Round Table Conferences in London.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. லண்டனில் நடைபெற்ற முதலாவது மற்றும் மூன்றாவது வட்டமேசை மாநாடுகளில் இந்திய தேசிய காங்கிரஸ் பங்கேற்றது.\n2. மகாத்மா காந்தி லண்டனில் நடைபெற்ற மூன்று வட்டமேசை மாநாடுகளிலும் கலந்து கொண்டார்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect. Congress attended only the 2nd RTC (with Gandhi as sole representative), while Dr. B. R. Ambedkar attended all three."
+    },
+    // 88 (a: 1 - Only 2) - CDM
+    {
+        qE: "Consider the following statements:\n1. Viceroy Lord Irwin accepted all conditions put forward by Indian leaders in the Delhi Manifesto of 1929.\n2. Dominion Status for India was first demanded by Tej Bahadur Sapru and M. R. Jayakar.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. 1929 டெல்லி அறிக்கையில் இந்தியத் தலைவர்கள் முன்வைத்த அனைத்து நிபந்தனைகளையும் வைஸ்ராய் இர்வின் பிரபு ஏற்றுக்கொண்டார்.\n2. இந்தியாவிற்கு டொமினியன் அந்தஸ்தை முதன்முதலில் கோரியவர்கள் தேஜ் பகதூர் சப்ரு மற்றும் எம். ஆர். ஜெயகர் ஆவர்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect because Viceroy Irwin rejected the Delhi Manifesto. Statement 2 is correct."
+    },
+
+    // Block 23 (1, 3, 0, 2) - CDM (2) + QUIT INDIA (2)
+    // 89 (a: 1 - Only 2) - CDM
+    {
+        qE: "Consider the following statements:\n1. Under the Gandhi-Irwin Pact of 1931, Lord Irwin agreed to commute the death sentences of Bhagat Singh, Sukhdev, and Rajguru.\n2. During the Civil Disobedience Movement, Vanar Sena (boys) and Manjari Sena (girls) were organized.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. 1931 காந்தி-இர்வின் ஒப்பந்தத்தின் கீழ் பகத் சிங், சுக்தேவ் மற்றும் ராஜகுரு ஆகியோரின் மரண தண்டனையைக் குறைக்க இர்வின் பிரபு ஒப்புக்கொண்டார்.\n2. சட்டமறுப்பு இயக்கத்தின் போது சிறுவர்களுக்கான வானர சேனா மற்றும் சிறுமிகளுக்கான மஞ்சரி சேனா ஆகிய அமைப்புகள் உருவாக்கப்பட்டன.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect because Lord Irwin refused to commute their death sentences. Statement 2 is correct."
+    },
+    // 90 (a: 3 - Neither 1 nor 2) - CDM
+    {
+        qE: "Consider the following statements:\n1. Mahatma Gandhi officially withdrew the Civil Disobedience Movement in March 1931 and never resumed it.\n2. At the 1939 Tripuri Session, Pattabhi Sitaramayya defeated Subhash Chandra Bose in the Congress presidential election.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. மகாத்மா காந்தி 1931 மார்ச்சில் சட்டமறுப்பு இயக்கத்தை அதிகாரப்பூர்வமாகத் திரும்பப் பெற்று மீண்டும் தொடங்கவே இல்லை.\n2. 1939 திரிபுரி மாநாட்டில் காங்கிரஸ் தலைவர் தேர்தலில் பட்டாபி சீதாராமையா சுபாஷ் சந்திர போஸைத் தோற்கடித்தார்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect. CDM was resumed in Dec 1931 and finally withdrawn in April 1934; S. C. Bose defeated Pattabhi Sitaramayya at Tripuri."
+    },
+    // 91 (a: 0 - Only 1) - Quit India
+    {
+        qE: "Consider the following statements:\n1. British PM Clement Attlee announced on 20 February 1947 that Britain would transfer power before 30 June 1948.\n2. The Cabinet Mission Plan of 1946 accepted the demand for a separate Pakistan.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. 1948 ஜூன் 30-க்குள் பிரிட்டன் அதிகாரத்தை ஒப்படைக்கும் என 1947 பிப்ரவரி 20 அன்று பிரிட்டிஷ் பிரதமர் கிளெமென்ட் அட்லி அறிவித்தார்.\n2. 1946 அமைச்சரவைத் தூதுக்குழுத் திட்டம் தனி பாகிஸ்தான் கோரிக்கையை ஏற்றுக்கொண்டது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because the Cabinet Mission Plan proposed a United India and rejected Pakistan."
+    },
+    // 92 (a: 2 - Both 1 and 2) - Quit India
+    {
+        qE: "Consider the following statements:\n1. The Muslim League called for 'Direct Action Day' on 16 August 1946, triggering the Great Calcutta Killings.\n2. The Mountbatten Plan (Partition Plan) was announced on 3 June 1947.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. 1946 ஆகஸ்ட் 16 அன்று முஸ்லிம் லீக் 'நேரடி நடவடிக்கை தினத்திற்கு' அழைப்பு விடுத்தது, இது கல்கத்தா பெருங்கலவரத்திற்கு வழிவகுத்தது.\n2. மவுண்ட்பேட்டன் திட்டம் (பிரிவினைத் திட்டம்) 1947 ஜூன் 3 அன்று அறிவிக்கப்பட்டது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+
+    // Block 24 (3, 2, 1, 0) - QUIT INDIA (3) + HIMALAYAS (1)
+    // 93 (a: 3 - Neither 1 nor 2) - Quit India
+    {
+        qE: "Consider the following statements:\n1. Mahatma Gandhi described the Cripps Mission proposal of 1942 as 'dead as a doornail'.\n2. The Hindu Mahasabha actively supported the Quit India Movement of 1942.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. 1942 கிரிப்ஸ் தூதுக்குழு முன்மொழிவை மகாத்மா காந்தி 'முற்றிலும் உயிரற்றது' என்று வர்ணித்தார்.\n2. 1942 வெள்ளையனே வெளியேறு இயக்கத்தை இந்து மகாசபை தீவிரமாக ஆதரித்தது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect. Gandhi called Cripps' proposal a 'post-dated check drawn on a failing bank', and the Hindu Mahasabha opposed Quit India."
+    },
+    // 94 (a: 2 - Both 1 and 2) - Quit India
+    {
+        qE: "Consider the following statements:\n1. The 1972 Shimla Agreement was signed between Indian PM Indira Gandhi and Pakistan President Zulfikar Ali Bhutto.\n2. The first Red Fort INA Trial in 1945 was held against Prem Kumar Sahgal, Shah Nawaz Khan, and Gurbaksh Singh Dhillon.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. 1972 சிம்லா ஒப்பந்தம் இந்தியப் பிரதமர் இந்திரா காந்தி மற்றும் பாகிஸ்தான் அதிபர் சுல்பிகர் அலி பூட்டோ இடையே கையெழுத்தானது.\n2. 1945 செங்கோட்டை முதல் ஐஎன்ஏ விசாரணை பிரேம் குமார் சாகல், ஷா நவாஸ் கான் மற்றும் குர்பக்ஷ் சிங் தில்லான் ஆகியோருக்கு எதிராக நடைபெற்றது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+    // 95 (a: 1 - Only 2) - Quit India
+    {
+        qE: "Consider the following statements:\n1. Subhash Chandra Bose established the 'Free India Legion' (Tiger Legion) in Tokyo in 1943.\n2. In 1944, Subhash Chandra Bose gave the title 'Father of the Nation' to Mahatma Gandhi through Singapore Radio.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. சுபாஷ் சந்திர போஸ் 1943-இல் டோக்கியோவில் 'சுதந்திர இந்தியப் படைப்பிரிவை' (டைகர் லெஜியன்) நிறுவினார்.\n2. 1944-இல் சுபாஷ் சந்திர போஸ் சிங்கப்பூர் வானொலி மூலம் மகாத்மா காந்திக்கு 'தேசத்தந்தை' என்ற பட்டத்தை வழங்கினார்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect because Bose established the Free India Legion in Berlin, Germany in 1941. Statement 2 is correct."
+    },
+    // 96 (a: 0 - Only 1) - Himalayas
+    {
+        qE: "Consider the following statements:\n1. The core of the Greater Himalayas (Himadri) is composed of granitic rock.\n2. Garo, Khasi, and Jaintia hills are part of the Purvanchal Himalayas.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. பெரிய இமயமலையின் (இமாத்ரி) மையப்பகுதி கிரானைட் பாறையால் ஆனது.\n2. காரோ, காசி மற்றும் ஜெயந்தியா குன்றுகள் பூர்வாஞ்சல் இமயமலையின் பகுதியாகும்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because Garo, Khasi, and Jaintia hills are part of the Peninsular Plateau."
+    },
+
+    // Block 25 (0, 2, 1, 3) - HIMALAYAS (4)
+    // 97 (a: 0 - Only 1)
+    {
+        qE: "Consider the following statements:\n1. The Atal Tunnel (9.02 km) is built under the Rohtang Pass in Himachal Pradesh.\n2. Sela Pass is located in Sikkim.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. 9.02 கி.மீ நீளமுள்ள அடல் சுரங்கப்பாதை இமாச்சலப் பிரதேசத்தின் ரோதாங் கணவாயின் கீழ் கட்டப்பட்டுள்ளது.\n2. சேலா கணவாய் சிக்கிமில் அமைந்துள்ளது.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 0,
+        exp: "Statement 1 is correct. Statement 2 is incorrect because Sela Pass is located in Arunachal Pradesh."
+    },
+    // 98 (a: 2 - Both 1 and 2)
+    {
+        qE: "Consider the following statements:\n1. Umling La in Ladakh has the world's highest motorable road, constructed through Project Himank.\n2. Nathu La and Jelep La are located on the border of Sikkim and Tibet.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. லடாக்கின் உம்லிங் லா கணவாயில் புராஜெக்ட் ஹிமாங்க் மூலம் உலகின் மிக உயரமான வாகனப் போக்குவரத்துச் சாலை கட்டப்பட்டுள்ளது.\n2. நாது லா மற்றும் ஜெலெப் லா ஆகியவை சிக்கிம் மற்றும் திபெத் எல்லையில் அமைந்துள்ளன.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 2,
+        exp: "Both statements are correct."
+    },
+    // 99 (a: 1 - Only 2)
+    {
+        qE: "Consider the following statements:\n1. Dal and Wular are saltwater lakes in Kashmir, while Pangong Tso and Tso Moriri are freshwater lakes.\n2. Duars are soft unconsolidated deposits in the eastern Himalayas that are good for tea cultivation.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. காஷ்மீரில் உள்ள தால் மற்றும் வூலர் உப்பு நீர் ஏரிகள் ஆகும், பாங்காங் சோ மற்றும் சோ மோரிரி நன்னீர் ஏரிகள் ஆகும்.\n2. துவார்கள் என்பவை கிழக்கு இமயமலையில் காணப்படும் தேயிலை சாகுபடிக்கு ஏற்ற மென்மையான படிவுகள் ஆகும்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 1,
+        exp: "Statement 1 is incorrect because Dal and Wular are freshwater lakes and Pangong Tso & Tso Moriri are saltwater lakes. Statement 2 is correct."
+    },
+    // 100 (a: 3 - Neither 1 nor 2)
+    {
+        qE: "Consider the following statements:\n1. Kangra Valley is a transverse valley that cuts across the mountain trend.\n2. Kullu Valley is a longitudinal valley that runs parallel to the mountain trend.",
+        qT: "பின்வரும் கூற்றுகளைக் கவனியுங்கள்:\n1. காங்க்ரா பள்ளத்தாக்கு மலைத்தொடருக்குக் குறுக்கே செல்லும் குறுக்குப் பள்ளத்தாக்கு ஆகும்.\n2. குலு பள்ளத்தாக்கு மலைத்தொடருக்கு இணையாகச் செல்லும் நீளமான பள்ளத்தாக்கு ஆகும்.",
+        oE: ["Only 1", "Only 2", "Both 1 and 2", "Neither 1 nor 2"],
+        oT: ["1 மட்டும்", "2 மட்டும்", "1 மற்றும் 2 இரண்டும்", "1 மற்றும் 2 இரண்டும் இல்லை"],
+        a: 3,
+        exp: "Both statements are incorrect because they are swapped: Kangra Valley is a longitudinal valley and Kullu Valley is a transverse valley."
+    }
+];
+// Shuffle array algorithm
+function shuffleArray(array) {
+    let shuffled = array.slice();
+    for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    return shuffled;
+}
+
+// Switch Views
+function switchView(viewId) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById(viewId).classList.add('active');
+}
+
+function startQuiz() {
+    quizData = shuffleArray(baseQuizData);
+   answers = new Array(quizData.length).fill(null);
+   status = new Array(quizData.length).fill(0);
+    
+    switchView('view-quiz');
+    
+    buildPalette();
+    loadQuestion(0);
+    startTimer();
+    
+    if(window.innerWidth <= 768) {
+        document.getElementById('close-palette-btn').style.display = 'block';
+    }
+}
+
+function buildPalette() {
+    const grid = document.getElementById('palette-grid');
+    grid.innerHTML = '';
+    for(let i=0; i<quizData.length; i++) {
+        let bubble = document.createElement('div');
+        bubble.className = 'q-bubble status-' + status[i];
+        bubble.innerText = (i+1);
+        bubble.id = 'pb-' + i;
+        bubble.onclick = () => jumpToQuestion(i);
+        grid.appendChild(bubble);
+    }
+}
+
+function syncAnswer() {
+    let selected = document.querySelector('input[name="opt"]:checked');
+    if(selected) {
+        answers[currentQ] = parseInt(selected.value);
+    } else {
+        answers[currentQ] = null;
+    }
+}
+
+function updatePaletteCSS() {
+    for(let i=0; i<quizData.length; i++) {
+        let bubble = document.getElementById('pb-' + i);
+        bubble.className = 'q-bubble status-' + status[i];
+        if(i === currentQ) bubble.classList.add('active');
+    }
+}
+
+function loadQuestion(index) {
+    if(status[currentQ] === 0) {
+        status[currentQ] = (answers[currentQ] !== null) ? 2 : 1;
+    }
+    
+    currentQ = index;
+    if(status[currentQ] === 0) status[currentQ] = 1;
+
+    document.getElementById('q-no').innerText = "Question " + (currentQ + 1);
+    
+    // Format statement questions with line breaks
+    let qTextEn = quizData[currentQ].qE.replace(/\n/g, "<br>");
+    let qTextTa = quizData[currentQ].qT.replace(/\n/g, "<br>");
+    
+    document.getElementById('q-text-en').innerHTML = qTextEn;
+    document.getElementById('q-text-ta').innerHTML = qTextTa;
+
+    let optHtml = '';
+    for(let i=0; i<4; i++) {
+        let checked = (answers[currentQ] === i) ? 'checked' : '';
+        optHtml += `
+            <label class="option-label">
+                <input type="radio" name="opt" value="${i}" ${checked} onchange="syncAnswer()">
+                <div>
+                    <div>${quizData[currentQ].oE[i]}</div>
+                    <div style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 4px;">${quizData[currentQ].oT[i]}</div>
+                </div>
+            </label>
+        `;
+    }
+    document.getElementById('options-container').innerHTML = optHtml;
+    
+    // Clear scroll position to top of container when moving to a new question
+    document.querySelector('.question-scroll-area').scrollTop = 0;
+    
+    updatePaletteCSS();
+}
+
+function jumpToQuestion(i) {
+    syncAnswer();
+    loadQuestion(i);
+    if(window.innerWidth <= 768) togglePalette();
+}
+
+function saveAndNext() {
+    syncAnswer();
+    status[currentQ] = (answers[currentQ] !== null) ? 2 : 1;
+    if(currentQ < quizData.length - 1) loadQuestion(currentQ + 1);
+    else updatePaletteCSS();
+}
+
+function markAndNext() {
+    syncAnswer();
+    status[currentQ] = (answers[currentQ] !== null) ? 4 : 3;
+    if(currentQ < quizData.length - 1) loadQuestion(currentQ + 1);
+    else updatePaletteCSS();
+}
+
+function clearResponse() {
+    answers[currentQ] = null;
+    status[currentQ] = 1;
+    loadQuestion(currentQ);
+}
+
+function prevQuestion() {
+    syncAnswer();
+    if(currentQ > 0) loadQuestion(currentQ - 1);
+}
+
+function togglePalette() {
+    document.getElementById('palette').classList.toggle('open');
+}
+
+// Timer Logic
+let timeLimit = 30 * 60; // 15 mins
+let timerInterval;
+
+function startTimer() {
+    timerInterval = setInterval(() => {
+        timeLimit--;
+        let m = Math.floor(timeLimit / 60).toString().padStart(2, '0');
+        let s = (timeLimit % 60).toString().padStart(2, '0');
+        document.getElementById('timer').innerText = m + ':' + s;
+        if(timeLimit <= 0) {
+            clearInterval(timerInterval);
+            submitExam();
+        }
+    }, 1000);
+}
+
+// Custom Submit Modals
+function showSubmitConfirm() {
+    syncAnswer();
+    let unattempted = answers.filter(a => a === null).length;
+    let warningTxt = document.getElementById('unanswered-warning');
+    if(unattempted > 0) {
+        warningTxt.innerText = `You have ${unattempted} unattempted questions!`;
+        warningTxt.style.display = 'block';
+    } else {
+        warningTxt.style.display = 'none';
+    }
+    document.getElementById('confirm-modal').style.display = 'flex';
+}
+
+function closeSubmitConfirm() {
+    document.getElementById('confirm-modal').style.display = 'none';
+}
+
+function submitExam() {
+    clearInterval(timerInterval);
+    document.getElementById('confirm-modal').style.display = 'none';
+    syncAnswer();
+    
+    let correct = 0, wrong = 0, unattempted = 0;
+    
+    quizData.forEach((q, i) => {
+        if(answers[i] === null) unattempted++;
+        else if(answers[i] === q.a) correct++;
+        else wrong++;
+    });
+    
+    let score = correct - (wrong * 0.3333);
+    
+    document.getElementById('res-score').innerText = score.toFixed(2);
+    document.getElementById('res-correct').innerText = correct;
+    document.getElementById('res-wrong').innerText = wrong;
+    document.getElementById('res-unattempted').innerText = unattempted;
+    document.getElementById('out-of-text').innerText = `(Out of ${quizData.length})`;
+    switchView('view-results');
+}
+
+// Detailed Review with Tabs
+function showDetailedReview() {
+    let htmlCorrect = '';
+    let htmlWrong = '';
+    let htmlUnattempted = '';
+    
+    quizData.forEach((q, i) => {
+        let isAttempted = answers[i] !== null;
+        let isCorrect = isAttempted && answers[i] === q.a;
+        let cssClass = !isAttempted ? 'unattempted' : (isCorrect ? 'correct' : 'wrong');
+        
+        let chosenText = isAttempted ? q.oE[answers[i]] : "None";
+        let correctText = q.oE[q.a];
+        
+        let qText = q.qE.replace(/\n/g, "<br>");
+        let tagHtml = !isAttempted ? `<span class="answer-tag tag-unattempted">Unattempted</span>` : 
+                      isCorrect ? `<span class="answer-tag tag-correct">Correct (+1.0)</span>` : 
+                      `<span class="answer-tag tag-wrong">Incorrect (-0.33)</span>`;
+                      
+        let explanationText = q.exp || `The correct answer is ${correctText}.`;
+        
+        let itemHtml = `
+            <div class="review-item ${cssClass}">
+                <strong style="font-size: 1.1rem; color: #fff;">Q${i+1}: ${qText}</strong><br>
+                ${tagHtml}
+                <div style="margin-top: 15px; font-size: 0.95rem; display: grid; gap: 8px;">
+                    <div><span style="color: var(--text-secondary)">Your Answer:</span> <span style="color: ${!isAttempted ? '#9e9e9e' : isCorrect ? 'var(--color-answered)' : 'var(--color-not-answered)'}">${chosenText}</span></div>
+                    <div><span style="color: var(--text-secondary)">Correct Answer:</span> <span style="color: var(--color-answered); font-weight: bold;">${correctText}</span></div>
+                </div>
+                <div class="explanation-box">
+                    <strong style="color: var(--primary-cyan);">Explanation:</strong><br>
+                    ${explanationText}
+                </div>
+            </div>
+        `;
+        
+        if (!isAttempted) htmlUnattempted += itemHtml;
+        else if (isCorrect) htmlCorrect += itemHtml;
+        else htmlWrong += itemHtml;
+    });
+    
+    // Inject Content
+    document.getElementById('review-content-correct').innerHTML = htmlCorrect || "<div style='text-align:center; padding: 30px; color: var(--text-secondary);'>No correct answers recorded in this session.</div>";
+    document.getElementById('review-content-wrong').innerHTML = htmlWrong || "<div style='text-align:center; padding: 30px; color: var(--color-answered); font-weight: bold;'>Amazing job! You had no incorrect answers!</div>";
+    document.getElementById('review-content-unattempted').innerHTML = htmlUnattempted || "<div style='text-align:center; padding: 30px; color: var(--text-secondary);'>You attempted every single question. Great effort!</div>";
+    
+    // Setup Tab counts
+    document.getElementById('tab-count-correct').innerText = document.getElementById('res-correct').innerText;
+    document.getElementById('tab-count-wrong').innerText = document.getElementById('res-wrong').innerText;
+    document.getElementById('tab-count-unattempted').innerText = document.getElementById('res-unattempted').innerText;
+    
+    // Display Section
+    document.getElementById('post-exam-actions').style.display = 'none';
+    document.getElementById('detailed-review-section').style.display = 'block';
+    
+    // Default to the first tab that has data
+    if (htmlWrong) switchTab('wrong');
+    else if (htmlCorrect) switchTab('correct');
+    else switchTab('unattempted');
+}
+
+function switchTab(tabId) {
+    // Reset buttons and content visibility
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+    
+    // Activate chosen tab
+    document.querySelector(`.tab-btn[data-tab="${tabId}"]`).classList.add('active');
+    document.getElementById(`review-content-${tabId}`).classList.add('active');
+}
+</script>
+</body>
+</html>
